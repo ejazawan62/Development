@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { COOKIE, SESSION_HOURS, authConfigured, signSession } from '@/lib/session';
-import { sameText, verifyPassword } from '@/lib/password';
+import { cleanEnv, sameText, verifyPassword } from '@/lib/password';
 import { allow } from '@/lib/ratelimit';
 
 export const runtime = 'nodejs';
@@ -24,7 +24,7 @@ export async function POST(req) {
   if (!ok) return back('bad');
 
   const res = NextResponse.redirect(new URL(next, req.url), 303);
-  res.cookies.set(COOKIE, await signSession(process.env.ADMIN_EMAIL.trim().toLowerCase()), {
+  res.cookies.set(COOKIE, await signSession(cleanEnv(process.env.ADMIN_EMAIL).toLowerCase()), {
     httpOnly: true,
     secure: new URL(req.url).protocol === 'https:' || req.headers.get('x-forwarded-proto') === 'https',
     sameSite: 'lax',
