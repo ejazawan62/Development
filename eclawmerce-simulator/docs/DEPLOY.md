@@ -13,7 +13,8 @@ In the import screen (or later under **Settings → Environment Variables**), ad
 | Name | Value | Needed for |
 |---|---|---|
 | `ADMIN_EMAIL` | your login email | Login (required: the site stays locked without it) |
-| `ADMIN_PASSWORD_HASH` | output of `npm run hash-password -- "your password"` | Login (required) |
+| `ADMIN_PASSWORD` | your login password (tick **Sensitive**) | Login (required, or use `ADMIN_PASSWORD_HASH` instead) |
+| `ADMIN_PASSWORD_HASH` | optional: output of `npm run hash-password -- "your password"`, copied from `ADMIN_PASSWORD_HASH.txt` | Login without storing the password itself |
 | `DATABASE_URL` | Neon connection string (`postgresql://…?sslmode=require`) | Saved assessments, client links, Convene intakes |
 | `ANTHROPIC_API_KEY` | from console.anthropic.com | "Analyze with Claude" |
 | `RESEND_API_KEY` | from resend.com | Intake email alerts |

@@ -1,5 +1,5 @@
 // Password hashing with Node's built-in scrypt. Format: scrypt$<N>$<salt b64>$<hash b64>
-import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 
 const N = 16384, KEYLEN = 32; // short enough to fit on one terminal line
 
@@ -29,6 +29,12 @@ export function verifyPassword(pw, stored) {
   const want = Buffer.from(hash, 'base64');
   const got = scryptSync(String(pw), Buffer.from(salt, 'base64'), want.length, { N: Number(n) || N });
   return got.length === want.length && timingSafeEqual(got, want);
+}
+
+// Compare a typed password with the plain ADMIN_PASSWORD (exact, case-sensitive) in constant time.
+export function samePassword(typed, stored) {
+  const h = (v) => createHash('sha256').update(String(v)).digest();
+  return cleanEnv(stored).length > 0 && timingSafeEqual(h(typed), h(cleanEnv(stored)));
 }
 
 // Compare strings without leaking where they differ.

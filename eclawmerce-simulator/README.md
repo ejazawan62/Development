@@ -25,14 +25,11 @@ The last analysis is saved in the browser (localStorage). With a database set up
 The simulator and `/assessments` are internal and need a login. The member guide (`/connect`) and client report links (`/r/...`) are public.
 
 1. **Database (Neon).** Create a free project at https://neon.tech, open **Connect**, and copy the connection string (it starts with `postgresql://` and ends with `?sslmode=require`). Put it in `DATABASE_URL`. The tables are created automatically the first time the app uses them.
-2. **Login.** Choose a password (at least 10 characters) and turn it into a hash:
-   ```bash
-   npm run hash-password -- "your password here"
-   ```
-   Put your email in `ADMIN_EMAIL` and the printed line in `ADMIN_PASSWORD_HASH`. The password itself is not stored anywhere.
+2. **Login.** Put your email in `ADMIN_EMAIL` and your password (at least 12 characters) in `ADMIN_PASSWORD`. On Vercel, tick **Sensitive** for it so nobody can read it back.
+   If you'd rather not store the password itself, use `ADMIN_PASSWORD_HASH` instead: run `npm run hash-password -- "your password"`, open `ADMIN_PASSWORD_HASH.txt` in Notepad and copy the line from there.
 3. Restart the app.
 
-Locally, `npm run dev` works without any of this (no login, browser-only saving). `npm start` and the live site stay locked until `ADMIN_EMAIL` and `ADMIN_PASSWORD_HASH` are set.
+Locally, `npm run dev` works without any of this (no login, browser-only saving). `npm start` and the live site stay locked until `ADMIN_EMAIL` and `ADMIN_PASSWORD` (or `ADMIN_PASSWORD_HASH`) are set.
 
 Claude analysis is limited to 20 per user per hour (change with `ANALYZE_LIMIT_PER_HOUR`), and login attempts to 10 per 15 minutes.
 
@@ -82,7 +79,7 @@ The full step-by-step checklist, with every environment variable, the DNS record
    git push -u origin main
    ```
 2. Go to https://vercel.com/new, import the repo, and keep the defaults (Next.js is detected automatically).
-3. Under **Environment Variables**, add `ANTHROPIC_API_KEY`, `DATABASE_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH`, `RESEND_API_KEY` and `EMAIL_FROM` (and optionally `NOTIFY_EMAIL`, `ASSESSMENT_CAP`, `ANTHROPIC_MODEL`, `SESSION_SECRET`, `ANALYZE_LIMIT_PER_HOUR`). Tip: Vercel's Neon integration can fill in `DATABASE_URL` for you.
+3. Under **Environment Variables**, add `ANTHROPIC_API_KEY`, `DATABASE_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `RESEND_API_KEY` and `EMAIL_FROM` (and optionally `NOTIFY_EMAIL`, `ASSESSMENT_CAP`, `ANTHROPIC_MODEL`, `SESSION_SECRET`, `ANALYZE_LIMIT_PER_HOUR`). Tip: Vercel's Neon integration can fill in `DATABASE_URL` for you.
 4. Click **Deploy**. You'll get a `*.vercel.app` link, and you can attach your own domain (for example `simulator.eclawmerce.com`) under **Settings → Domains**.
 
 Every push to `main` redeploys automatically.
@@ -119,7 +116,7 @@ lib/
   ratelimit.js         per-user limits (database, or memory without one)
   email.js             new-intake email through Resend; intake.js: validates public intakes
 scripts/
-  hash-password.mjs    npm run hash-password -- "password" → ADMIN_PASSWORD_HASH
+  hash-password.mjs    npm run hash-password -- "password" → ADMIN_PASSWORD_HASH (optional alternative to ADMIN_PASSWORD)
 ```
 
 ## Customising

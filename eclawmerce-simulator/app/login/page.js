@@ -7,7 +7,7 @@ const MSG = {
   bad: 'That email and password do not match.',
   wait: 'Too many attempts. Wait 15 minutes and try again.',
   setup: 'Login is not set up yet.',
-  hash: 'Login is set up wrongly: the ADMIN_PASSWORD_HASH value in Vercel is incomplete or damaged. Make a new one, paste it again and redeploy.',
+  hash: 'Login is set up wrongly: the ADMIN_PASSWORD_HASH value in Vercel is incomplete or damaged. Simplest fix: add an ADMIN_PASSWORD variable with your password instead, then redeploy.',
 };
 
 export default async function LoginPage({ searchParams }) {
@@ -33,7 +33,7 @@ export default async function LoginPage({ searchParams }) {
           </form>
         ) : (
           <p>
-            Login is not set up yet. Add <code>ADMIN_EMAIL</code> and <code>ADMIN_PASSWORD_HASH</code> to the environment
+            Login is not set up yet. Add <code>ADMIN_EMAIL</code> and <code>ADMIN_PASSWORD</code> to the environment
             (see the README), then restart.
           </p>
         )}

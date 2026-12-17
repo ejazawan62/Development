@@ -12,11 +12,13 @@ const fromB64url = (s) => {
   return Uint8Array.from(atob(t + '='.repeat((4 - (t.length % 4)) % 4)), (c) => c.charCodeAt(0));
 };
 
-// Login is on when both env vars are set.
-export const authConfigured = () => !!(process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD_HASH);
+// Login is on when ADMIN_EMAIL is set together with ADMIN_PASSWORD (plain, kept as an encrypted
+// Vercel variable) or ADMIN_PASSWORD_HASH (from npm run hash-password). ADMIN_PASSWORD wins if both are set.
+export const authConfigured = () => !!(process.env.ADMIN_EMAIL && (process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD_HASH));
 
-// SESSION_SECRET if given; otherwise derived from the password hash (changing the password logs everyone out).
-const secret = () => process.env.SESSION_SECRET || 'ecm-session:' + (process.env.ADMIN_PASSWORD_HASH || '');
+// SESSION_SECRET if given; otherwise derived from the password setting (changing the password logs everyone out).
+const secret = () =>
+  process.env.SESSION_SECRET || 'ecm-session:' + (process.env.ADMIN_PASSWORD || '') + ':' + (process.env.ADMIN_PASSWORD_HASH || '');
 
 async function hmacKey() {
   return crypto.subtle.importKey('raw', enc.encode(secret()), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
