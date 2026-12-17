@@ -1,3 +1,4 @@
+import SiteHeader from '@/components/SiteHeader';
 import ConveneIntake from '@/components/ConveneIntake';
 import { countIntakesThisQuarter, dbConfigured } from '@/lib/db';
 import { money } from '@/lib/engine';
@@ -30,65 +31,98 @@ export default async function ConvenePage() {
   ];
   return (
     <>
-      <header className="top">
-        <h1 className="brand"><img src="/eclawmerce-mark.png" alt="eclawmerce logo" /><b>eclawmerce</b><span>× {BRAND.partner}</span></h1>
-        <p>{BRAND.taglines[1]}</p>
-      </header>
-      <main className="convene">
+      <SiteHeader label={`× ${BRAND.partner}`}>
+        <a href="#what">What you get</a>
+        <a href="#how">How it works</a>
+        <a href="#faq">Questions</a>
+        <a className="btn-dark" href="#intake">Start free</a>
+      </SiteHeader>
+      <main className="lp">
         <section className="hero">
-          <p className="kicker">For Convene members</p>
-          <h2>Free AI assessment for Convene members, valued at {money(ASSESSMENT.value)}</h2>
+          <p className="eyebrow"><i />For Convene members · prepared with {BRAND.partner}</p>
+          <h1>A free AI assessment, valued at <span className="grad-text">{money(ASSESSMENT.value)}</span></h1>
           <p className="lead">Find out how ready your business is for AI, which automations would save your team the most time, and what they would return. Prepared by eclawmerce and {BRAND.partner}.</p>
+          <div className="acts">
+            <a className="btn go" href="#intake">Start my free assessment <span aria-hidden="true">→</span></a>
+            <a className="btn" href="#what">See what&apos;s included</a>
+          </div>
+          <p className="fine">Stage 1 takes about 10 minutes. No logins, no obligation.</p>
           <p className="spots">
-            {spots === null ? `Open to the first ${cap} members this quarter.` : spots > 0 ? <><b>{spots} of {cap}</b> spots left this quarter.</> : <>This quarter&apos;s {cap} spots are taken. Join the waiting list below.</>}
+            {spots === null ? <>Open to the first <b>{cap}</b> members this quarter.</> : spots > 0 ? (
+              <><span className="meter" aria-hidden="true"><i style={{ width: `${Math.round((spots / cap) * 100)}%` }} /></span><span><b>{spots} of {cap}</b> spots left this quarter</span></>
+            ) : <>This quarter&apos;s {cap} spots are taken. Join the waiting list below.</>}
           </p>
-          <div className="acts"><a className="btn go" href="#intake">Start my free assessment</a></div>
         </section>
 
-        <section>
-          <h3>What you get</h3>
-          <table className="stack">
-            <thead><tr><th>Deliverable</th><th>By</th><th className="n">Value</th></tr></thead>
-            <tbody>
-              {ASSESSMENT.deliverables.map(([d, w, v]) => (
-                <tr key={d}><td data-l="Deliverable">{d}</td><td data-l="By">{w === 'Both' ? `eclawmerce and ${BRAND.partner}` : w}</td><td data-l="Value" className="n">{money(v)}</td></tr>
-              ))}
-              <tr><td data-l="Deliverable"><b>Total value</b></td><td data-l="By" /><td data-l="Value" className="n"><b>{money(deliverablesTotal())}</b></td></tr>
-            </tbody>
-          </table>
+        <section id="what">
+          <div className="lp-head">
+            <p className="eyebrow"><i />What you get</p>
+            <h2>Five deliverables, one clear plan</h2>
+            <p>Everything you need to decide where AI fits in your business, and what it would be worth.</p>
+          </div>
+          <div className="bento">
+            {ASSESSMENT.deliverables.map(([d, w, v]) => (
+              <div className="card" key={d}>
+                <span className="who">{w === 'Both' ? `eclawmerce and ${BRAND.partner}` : w}</span>
+                <h3>{d}</h3>
+                <span className="val">Valued at {money(v)}</span>
+              </div>
+            ))}
+            <div className="card total">
+              <h3>Total value, free for Convene members</h3>
+              <span className="val">{money(deliverablesTotal())}</span>
+            </div>
+          </div>
         </section>
 
-        <section>
-          <h3>How it works</h3>
-          <ol className="steps">
-            {CONVENE.steps.map(([t, d]) => <li key={t}><b>{t}</b><span>{d}</span></li>)}
+        <section id="how" className="dark">
+          <div className="lp-head">
+            <p className="eyebrow"><i />How it works</p>
+            <h2>From form to plan in {CONVENE.steps.length} steps</h2>
+          </div>
+          <ol className="timeline">
+            {CONVENE.steps.map(([t, d], i) => (
+              <li key={t}><span className="step">{String(i + 1).padStart(2, '0')}</span><h3>{t}</h3><p>{d}</p></li>
+            ))}
           </ol>
         </section>
 
-        <section>
-          <h3>The terms</h3>
-          <ul>{assessmentTerms(cap).map((t) => <li key={t}>{t}</li>)}</ul>
-          <p className="muted">Read the full <a href="/privacy-assessment">data-handling note</a>.</p>
+        <section id="faq">
+          <div className="two-col">
+            <div className="card">
+              <p className="eyebrow"><i />The terms</p>
+              <h2>Plain and simple</h2>
+              <ul className="terms">{assessmentTerms(cap).map((t) => <li key={t}>{t}</li>)}</ul>
+              <p className="muted">Read the full <a href="/privacy-assessment">data-handling note</a>.</p>
+            </div>
+            <div className="card">
+              <p className="eyebrow"><i />Questions</p>
+              <h2>Good to know</h2>
+              {faq.map(([q, a]) => (
+                <details key={q} className="faq"><summary>{q}</summary><p>{a}</p></details>
+              ))}
+            </div>
+          </div>
         </section>
 
-        <section>
-          <h3>Questions</h3>
-          {faq.map(([q, a]) => (
-            <details key={q} className="faq"><summary>{q}</summary><p>{a}</p></details>
-          ))}
-        </section>
-
-        <section id="intake">
-          <h3>Start your free assessment</h3>
-          <p className="muted">Stage 1 takes about 10 minutes and needs no logins.</p>
+        <section id="intake" className="intake-wrap">
+          <div className="lp-head">
+            <p className="eyebrow"><i />Start here</p>
+            <h2>Start your free assessment</h2>
+            <p>Stage 1 takes about 10 minutes and needs no logins. You get a first readiness score and your top 3 automations straight away.</p>
+          </div>
           <ConveneIntake />
         </section>
-
-        <footer className="pfoot">
-          <p><b>{BRAND.taglines[0]}</b> {BRAND.taglines[1]}</p>
-          <p className="muted">{BRAND.site} · {BRAND.email} · {BRAND.address}</p>
-        </footer>
       </main>
+      <footer className="site-foot">
+        <div className="lp">
+          <div>
+            <p><b>{BRAND.taglines[0]}</b> {BRAND.taglines[1]}</p>
+            <p className="muted">{BRAND.site} · {BRAND.email} · {BRAND.address}</p>
+          </div>
+          <a className="brand" href="/convene" aria-label="eclawmerce home"><img src="/eclawmerce-mark.png" alt="" /><b>eclawmerce</b></a>
+        </div>
+      </footer>
     </>
   );
 }

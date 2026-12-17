@@ -23,7 +23,7 @@ export default async function AssessmentsPage({ searchParams }) {
     <>
       <TopBar title="Assessments" user={user} />
       <main className="list">
-        <h2>Assessments</h2>
+        <div className="mhead"><div className="mtitle"><p className="eyebrow"><i />Pipeline</p><h1>Assessments</h1></div><a className="btn go" href="/">New analysis <span aria-hidden="true">→</span></a></div>
         {!dbConfigured() ? (
           <p>No database is set up. Add <code>DATABASE_URL</code> (your Neon connection string) to the environment, then restart.</p>
         ) : (
@@ -41,7 +41,7 @@ export default async function AssessmentsPage({ searchParams }) {
             {error && <p className="status">{error}</p>}
             <p className="muted">{list.length} {list.length === 1 ? 'assessment' : 'assessments'}{search || status ? ' match' : ''}</p>
             {list.length > 0 && (
-              <table className="stack">
+              <div className="card"><table className="stack">
                 <thead><tr><th>Business</th><th>Industry</th><th className="n">Readiness</th><th>Status</th><th>Package</th><th>Created</th><th>Client link</th></tr></thead>
                 <tbody>
                   {list.map((a) => (
@@ -61,7 +61,7 @@ export default async function AssessmentsPage({ searchParams }) {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             )}
             {list.length === 0 && !error && <p className="empty">No assessments yet. <a href="/">Run an analysis</a> and press Save assessment.</p>}
           </>

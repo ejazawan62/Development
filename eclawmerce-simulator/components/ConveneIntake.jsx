@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { INDUSTRIES, TOOLS } from '@/lib/engine';
 import { BRAND } from '@/lib/packages';
+import { Gauge } from './Charts';
 
 const blank = {
   cname: '', email: '', phone: '', name: '', url: '', ind: 'local', emp: '', rate: '', rev: '', about: '', pain: '',
@@ -44,10 +45,10 @@ export default function ConveneIntake() {
 
   if (done) {
     return (
-      <div className="result" role="status">
-        <p className="muted">Your first results, {done.name}</p>
-        <div className="num big">{done.score}<small>/100</small></div>
-        <p><span className="tag r">{done.level}</span> AI readiness</p>
+      <div className="card result" role="status">
+        <p className="eyebrow"><i />Your first results, {done.name}</p>
+        <Gauge value={done.score} label="AI readiness" />
+        <p><span className="pill ok">{done.level}</span> AI readiness</p>
         <h3>Your top 3 automations</h3>
         <ol className="top3">
           {done.top.map((o) => (
@@ -69,8 +70,8 @@ export default function ConveneIntake() {
   }
 
   return (
-    <form className="intake" onSubmit={submit}>
-      <h3>About you</h3>
+    <form className="card intake" onSubmit={submit}>
+      <h3><span className="legend-num">01</span>About you</h3>
       <div className="two">
         <div><label htmlFor="cname">Your name</label><input id="cname" required autoComplete="name" value={f.cname} onChange={set('cname')} /></div>
         <div><label htmlFor="email">Work email</label><input id="email" type="email" required autoComplete="email" value={f.email} onChange={set('email')} /></div>
@@ -78,7 +79,7 @@ export default function ConveneIntake() {
       <label htmlFor="phone">Phone (optional)</label>
       <input id="phone" type="tel" autoComplete="tel" value={f.phone} onChange={set('phone')} />
 
-      <h3>About your business</h3>
+      <h3><span className="legend-num">02</span>About your business</h3>
       <div className="two">
         <div><label htmlFor="bname">Business name</label><input id="bname" required autoComplete="organization" value={f.name} onChange={set('name')} /></div>
         <div><label htmlFor="url">Website</label><input id="url" inputMode="url" placeholder="https://" value={f.url} onChange={set('url')} /></div>
@@ -123,7 +124,7 @@ export default function ConveneIntake() {
         <input type="checkbox" required checked={f.consent} onChange={set('consent')} />
         <span>I&apos;ve read <a href="/privacy-assessment" target="_blank">how my data is handled</a></span>
       </label>
-      <div className="acts"><button type="submit" className="go" disabled={busy}>{busy ? 'Scoring…' : 'Get my free assessment'}</button></div>
+      <div className="acts"><button type="submit" className="go" disabled={busy}>{busy ? 'Scoring…' : <>Get my free assessment <span aria-hidden="true">→</span></>}</button></div>
       <p className="status" role="alert">{err}</p>
     </form>
   );

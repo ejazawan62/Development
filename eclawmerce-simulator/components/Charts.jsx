@@ -98,3 +98,25 @@ export function RoiChart({ r }) {
     </div>
   );
 }
+
+// Readiness score as a ring. value 0-100.
+export function Gauge({ value, label }) {
+  const r = 78, c = 2 * Math.PI * r, v = clamp(value, 0, 100);
+  return (
+    <svg className="gauge" viewBox="0 0 200 200" role="img" aria-label={`${label}: ${v} out of 100`}>
+      <defs>
+        <linearGradient id="gauge-grad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#5dc1f5" />
+          <stop offset="1" stopColor="#2d6bf4" />
+        </linearGradient>
+      </defs>
+      <circle cx="100" cy="100" r={r} fill="none" stroke="var(--soft)" strokeWidth="16" />
+      <circle
+        cx="100" cy="100" r={r} fill="none" stroke="url(#gauge-grad)" strokeWidth="16" strokeLinecap="round"
+        strokeDasharray={`${(v / 100) * c} ${c}`} transform="rotate(-90 100 100)"
+      />
+      <text x="100" y="106" textAnchor="middle" fontSize="54" fontWeight="800" letterSpacing="-2" fill="var(--ink)">{v}</text>
+      <text x="100" y="134" textAnchor="middle" fontSize="13" fill="var(--mut)" fontFamily="var(--mono)" letterSpacing="1">/ 100</text>
+    </svg>
+  );
+}

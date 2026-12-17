@@ -15,12 +15,11 @@ export default async function LoginPage({ searchParams }) {
   const next = typeof sp?.next === 'string' ? sp.next : '/';
   const on = authConfigured();
   return (
-    <>
-      <header className="top">
-        <h1 className="brand"><img src="/eclawmerce-mark.png" alt="eclawmerce logo" /><b>eclawmerce</b><span>Simulator</span></h1>
-      </header>
-      <main className="login">
-        <h2>Log in</h2>
+    <main className="login-page">
+      <div className="card login">
+        <a className="brand" href="/convene" aria-label="eclawmerce home"><img src="/eclawmerce-mark.png" alt="" /><b>eclawmerce</b><span>Simulator</span></a>
+        <h1>Welcome back</h1>
+        <p className="muted">Log in to run and save assessments.</p>
         {on ? (
           <form method="post" action="/api/auth/login">
             <input type="hidden" name="next" value={next} />
@@ -28,7 +27,7 @@ export default async function LoginPage({ searchParams }) {
             <input id="email" name="email" type="email" autoComplete="username" required />
             <label htmlFor="password">Password</label>
             <input id="password" name="password" type="password" autoComplete="current-password" required />
-            <div className="acts"><button type="submit" className="go">Log in</button></div>
+            <div className="acts"><button type="submit" className="go">Log in <span aria-hidden="true">→</span></button></div>
             <p className="status" role="alert">{MSG[sp?.error] || ''}</p>
           </form>
         ) : (
@@ -37,7 +36,7 @@ export default async function LoginPage({ searchParams }) {
             (see the README), then restart.
           </p>
         )}
-      </main>
-    </>
+      </div>
+    </main>
   );
 }

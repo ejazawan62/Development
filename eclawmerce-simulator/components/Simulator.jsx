@@ -9,7 +9,7 @@ import {
   PACKAGES, ecMonthly, monthlyAfter, firstMonth, lineItems, recommendPackage, packageRoi,
   PASS_THROUGH, pilotText, ASSESSMENT, deliverablesTotal, BRAND, assessmentTerms,
 } from '@/lib/packages';
-import { Matrix, RoiChart } from './Charts';
+import { Gauge, Matrix, RoiChart } from './Charts';
 
 const STORE = 'eclawmerce-simulator-v1';
 
@@ -24,18 +24,23 @@ function blankForm(src = SAMPLE) {
 export function TopBar({ title = 'Simulator', user = null }) {
   return (
     <header className="top">
-      <h1 className="brand"><img src="/eclawmerce-mark.png" alt="eclawmerce logo" /><b>eclawmerce</b><span>{title}</span></h1>
-      {user ? (
-        <nav className="topnav no-print">
-          <a href="/">New analysis</a>
-          <a href="/assessments">Assessments</a>
-          {user !== 'local' && (
-            <form method="post" action="/api/auth/logout"><button type="submit" className="link">Log out</button></form>
-          )}
-        </nav>
-      ) : (
-        <p>AI readiness, automation priorities and ROI for any business</p>
-      )}
+      <div className="top-in">
+        <a className="brand" href={user ? '/' : '/convene'} aria-label="eclawmerce home">
+          <img src="/eclawmerce-mark.png" alt="" /><b>eclawmerce</b><span>{title}</span>
+        </a>
+        {user ? (
+          <nav className="topnav no-print" aria-label="Main">
+            <a href="/assessments">Assessments</a>
+            <a href="/convene">Convene page</a>
+            {user !== 'local' && (
+              <form method="post" action="/api/auth/logout"><button type="submit" className="btn-ghost">Log out</button></form>
+            )}
+            <a className="btn-dark" href="/">New analysis</a>
+          </nav>
+        ) : (
+          <p className="top-tag">AI readiness, automation priorities and ROI for any business</p>
+        )}
+      </div>
     </header>
   );
 }
@@ -124,54 +129,65 @@ export default function Simulator({ partnerLogo = null, initial = null, dbOn = f
       <TopBar user={user} />
       <div className="wrap">
         <aside>
-          <form onSubmit={analyze}>
-            <h3>Business</h3>
-            <label htmlFor="url">Website</label>
-            <input id="url" type="text" inputMode="url" placeholder="https://example.com" value={form.url} onChange={set('url')} />
-            <label htmlFor="name">Business name</label>
-            <input id="name" type="text" value={form.name} onChange={set('name')} />
-            <div className="two">
-              <div>
-                <label htmlFor="ind">Industry</label>
-                <select id="ind" value={form.ind} onChange={set('ind')}>
-                  {Object.entries(INDUSTRIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="emp">Employees</label>
-                <input id="emp" type="number" min="1" max="5000" value={form.emp} onChange={set('emp')} />
-              </div>
+          <form className="card formcard" onSubmit={analyze}>
+            <div className="fhead">
+              <p className="eyebrow"><i />Business intake</p>
+              <h2>Analyze a business</h2>
             </div>
-            <div className="two">
-              <div>
-                <label htmlFor="rate">Staff cost / hour ($)</label>
-                <input id="rate" type="number" min="5" max="500" value={form.rate} onChange={set('rate')} />
+            <fieldset>
+              <legend><span>01</span>Business</legend>
+              <label htmlFor="url">Website</label>
+              <input id="url" type="text" inputMode="url" placeholder="https://example.com" value={form.url} onChange={set('url')} />
+              <label htmlFor="name">Business name</label>
+              <input id="name" type="text" value={form.name} onChange={set('name')} />
+              <div className="two">
+                <div>
+                  <label htmlFor="ind">Industry</label>
+                  <select id="ind" value={form.ind} onChange={set('ind')}>
+                    {Object.entries(INDUSTRIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="emp">Employees</label>
+                  <input id="emp" type="number" min="1" max="5000" value={form.emp} onChange={set('emp')} />
+                </div>
               </div>
-              <div>
-                <label htmlFor="rev">Monthly revenue ($)</label>
-                <input id="rev" type="number" min="0" placeholder="optional" value={form.rev} onChange={set('rev')} />
+              <div className="two">
+                <div>
+                  <label htmlFor="rate">Staff cost / hour ($)</label>
+                  <input id="rate" type="number" min="5" max="500" value={form.rate} onChange={set('rate')} />
+                </div>
+                <div>
+                  <label htmlFor="rev">Monthly revenue ($)</label>
+                  <input id="rev" type="number" min="0" placeholder="optional" value={form.rev} onChange={set('rev')} />
+                </div>
               </div>
-            </div>
-            <label htmlFor="about">What the business and website do</label>
-            <textarea id="about" placeholder="Paste the homepage text or describe services, pages, forms, booking…" value={form.about} onChange={set('about')} />
-            <label htmlFor="pain">Biggest time sinks / pain points</label>
-            <textarea id="pain" placeholder="e.g. slow lead follow-up, manual invoicing, phone booking" value={form.pain} onChange={set('pain')} />
-            <label>Already in use</label>
-            <div className="chips">
-              {TOOLS.map(([k, v]) => (
-                <label key={k} className={form.tools[k] ? 'on' : ''}>
-                  <input type="checkbox" checked={!!form.tools[k]} onChange={setTool(k)} />{v}
-                </label>
-              ))}
-            </div>
-            <label htmlFor="comfort">Team comfort with new tools</label>
-            <select id="comfort" value={form.comfort} onChange={set('comfort')}>
-              <option value="low">Low: mostly manual</option>
-              <option value="med">Medium: uses a few apps</option>
-              <option value="high">High: tech-forward</option>
-            </select>
+            </fieldset>
+            <fieldset>
+              <legend><span>02</span>How they work</legend>
+              <label htmlFor="about">What the business and website do</label>
+              <textarea id="about" placeholder="Paste the homepage text or describe services, pages, forms, booking…" value={form.about} onChange={set('about')} />
+              <label htmlFor="pain">Biggest time sinks / pain points</label>
+              <textarea id="pain" placeholder="e.g. slow lead follow-up, manual invoicing, phone booking" value={form.pain} onChange={set('pain')} />
+              <label htmlFor="comfort">Team comfort with new tools</label>
+              <select id="comfort" value={form.comfort} onChange={set('comfort')}>
+                <option value="low">Low: mostly manual</option>
+                <option value="med">Medium: uses a few apps</option>
+                <option value="high">High: tech-forward</option>
+              </select>
+            </fieldset>
+            <fieldset>
+              <legend><span>03</span>Already in use</legend>
+              <div className="chips">
+                {TOOLS.map(([k, v]) => (
+                  <label key={k} className={form.tools[k] ? 'on' : ''}>
+                    <input type="checkbox" checked={!!form.tools[k]} onChange={setTool(k)} />{v}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
             <details className="stage2" open={appCount > 0 || undefined}>
-              <summary>Connected apps (Stage 2){appCount ? ` · ${appCount} selected` : ''}</summary>
+              <summary><span className="legend-num">04</span>Connected apps <em>Stage 2</em>{appCount ? <b className="count">{appCount}</b> : null}</summary>
               <p className="muted">Apps the member connects read-only through their own Composio account. <a href="/connect">How members connect apps</a></p>
               <div className="chips">
                 {APPS.map((a) => (
@@ -180,7 +196,7 @@ export default function Simulator({ partnerLogo = null, initial = null, dbOn = f
                   </label>
                 ))}
               </div>
-              <label>Volumes (optional; replace the headcount estimate)</label>
+              <p className="sublabel">Volumes (optional; replace the headcount estimate)</p>
               <div className="two">
                 {VOLUMES.map(([k, l]) => (
                   <div key={k}>
@@ -190,8 +206,8 @@ export default function Simulator({ partnerLogo = null, initial = null, dbOn = f
                 ))}
               </div>
             </details>
-            <div className="acts">
-              <button type="submit" className="go" disabled={busy}>{claudeOn === false ? 'Analyze' : 'Analyze with Claude'}</button>
+            <div className="acts formacts">
+              <button type="submit" className="go" disabled={busy}>{claudeOn === false ? 'Analyze' : 'Analyze with Claude'}<span aria-hidden="true">→</span></button>
               <button type="button" onClick={quick} disabled={busy}>Quick estimate</button>
             </div>
             <div className="status" role="status">{status}</div>
@@ -199,22 +215,36 @@ export default function Simulator({ partnerLogo = null, initial = null, dbOn = f
         </aside>
 
         <main>
-          <div className="src">
-            {res.by === 'claude' ? <span className="tag r">Analysis by Claude</span> : <span className="tag">Quick estimate · built-in rules</span>}
-            {isSample && <>&nbsp; Sample business (made up). Enter your own and press Analyze.</>}
+          <div className="mhead">
+            <div className="mtitle">
+              <p className="eyebrow src">
+                <i className={res.by === 'claude' ? 'on' : ''} />
+                {res.by === 'claude' ? 'Analysis by Claude' : 'Quick estimate · built-in rules'}
+                {isSample && <span className="sample">Sample business (made up). Enter your own and press Analyze.</span>}
+              </p>
+              <h1>{inp.name}</h1>
+              <p className="meta">
+                {[inp.url, INDUSTRIES[inp.ind], `${inp.emp} staff`].filter(Boolean).join(' · ')}
+              </p>
+              {initial?.contact && (
+                <p className="muted no-print">
+                  Convene intake{initial.contact.waitlist ? ' (waiting list)' : ''}: {initial.contact.name} · <a href={'mailto:' + initial.contact.email}>{initial.contact.email}</a>
+                  {initial.contact.phone ? ' · ' + initial.contact.phone : ''}
+                </p>
+              )}
+            </div>
+            <SaveBar dbOn={dbOn} meta={meta} setMeta={setMeta} rec={rec} payload={{ inputs: inp, result: res, opts }} isSample={isSample} />
           </div>
-          <h2>{inp.name}</h2>
-          {initial?.contact && (
-            <p className="muted no-print">
-              Convene intake{initial.contact.waitlist ? ' (waiting list)' : ''}: {initial.contact.name} · <a href={'mailto:' + initial.contact.email}>{initial.contact.email}</a>
-              {initial.contact.phone ? ' · ' + initial.contact.phone : ''}
-            </p>
-          )}
-          <SaveBar dbOn={dbOn} meta={meta} setMeta={setMeta} rec={rec} payload={{ inputs: inp, result: res, opts }} isSample={isSample} />
-          <nav className="tabs">
-            {TABS.map(([k, v]) => <a key={k} href={'#' + k} className={tab === k ? 'on' : ''}>{v}</a>)}
+          <div className="stats no-print">
+            <div><span>Readiness</span><b className="num">{n}<small>/100</small></b><em>{level(n)}</em></div>
+            <div><span>Hours saved / week</span><b className="num">{r.hrs.toFixed(1)}</b><em>at {opts.adopt}% adoption</em></div>
+            <div><span>Net yearly gain</span><b className="num">{money(r.net)}</b><em>after tool costs</em></div>
+            <div><span>Payback</span><b className="num">{paybackText(r, ' mo')}</b><em>on {money(r.impl)} setup</em></div>
+          </div>
+          <nav className="tabs" aria-label="Results">
+            {TABS.map(([k, v]) => <a key={k} href={'#' + k} className={tab === k ? 'on' : ''} aria-current={tab === k ? 'page' : undefined}>{v}</a>)}
           </nav>
-          <section>
+          <section className={'panel' + (tab === 'report' ? ' panel-report' : '')}>
             {tab === 'readiness' && <Readiness res={res} n={n} summary={summary} />}
             {tab === 'priorities' && <Priorities opps={res.opps} />}
             {tab === 'transformation' && <Transformation opps={res.opps} r={r} adopt={opts.adopt} />}
@@ -231,12 +261,13 @@ export default function Simulator({ partnerLogo = null, initial = null, dbOn = f
 function Readiness({ res, n, summary }) {
   return (
     <div className="board">
-      <div>
-        <div className="num big">{n}<small>/100</small></div>
-        <p><span className={'tag' + (n < 60 ? ' r' : '')}>{level(n)}</span></p>
-        <p className="muted" style={{ maxWidth: '30ch' }}>{summary}</p>
+      <div className="score">
+        <Gauge value={n} label="AI readiness" />
+        <p><span className={'pill' + (n < 60 ? ' warn' : ' ok')}>{level(n)}</span></p>
+        <p className="muted">{summary}</p>
       </div>
-      <div>
+      <div className="dims">
+        <p className="eyebrow"><i />Six areas</p>
         {res.readiness.map((d) => (
           <div className="bar" key={d.name}>
             <span>{d.name}</span>
@@ -264,9 +295,9 @@ function Priorities({ opps }) {
         <tbody>
           {opps.map((o, i) => (
             <tr key={i}>
-              <td data-l="#">{i + 1}</td>
+              <td data-l="#"><span className="idx">{i + 1}</span></td>
               <td data-l="Automation"><b>{o.name}</b><br /><span className="muted">{o.area} · impact {o.impact}/10 · effort {o.effort}/10</span></td>
-              <td data-l="Type">{quad(o)}</td>
+              <td data-l="Type"><span className={'q q-' + quad(o).split(' ')[0].toLowerCase()}>{quad(o)}</span></td>
               <td data-l="Hrs/wk" className="n">{o.hours}</td>
               <td data-l="Setup" className="n">{money(o.setup)}</td>
               <td data-l="Tools/mo" className="n">{money(o.monthly)}</td>

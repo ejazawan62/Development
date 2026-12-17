@@ -1,3 +1,4 @@
+import SiteHeader from '@/components/SiteHeader';
 import { BRAND, assessmentCap } from '@/lib/packages';
 
 export const dynamic = 'force-dynamic';
@@ -6,11 +7,8 @@ export const metadata = { title: 'How we handle your data · eclawmerce AI asses
 export default function PrivacyAssessmentPage() {
   return (
     <>
-      <header className="top">
-        <h1 className="brand"><img src="/eclawmerce-mark.png" alt="eclawmerce logo" /><b>eclawmerce</b><span>× {BRAND.partner}</span></h1>
-        <p><a href="/convene">Back to the free assessment</a></p>
-      </header>
-      <main className="guide">
+      <SiteHeader label={`× ${BRAND.partner}`}><a href="/convene">Back to the free assessment</a></SiteHeader>
+      <main className="card guide">
         <p className="muted">Free AI assessment for Convene members</p>
         <h2>How we handle your data</h2>
         <p>In plain language, this is what happens to the information you share with us for the assessment.</p>

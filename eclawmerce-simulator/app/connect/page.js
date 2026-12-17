@@ -1,3 +1,4 @@
+import SiteHeader from '@/components/SiteHeader';
 import Link from 'next/link';
 import { APPS } from '@/lib/engine';
 import { BRAND, assessmentTerms } from '@/lib/packages';
@@ -10,11 +11,8 @@ export const metadata = {
 export default function ConnectPage() {
   return (
     <>
-      <header className="top">
-        <h1 className="brand"><img src="/eclawmerce-mark.png" alt="eclawmerce logo" /><b>eclawmerce</b><span>Connect your apps</span></h1>
-        <p><Link href="/">Back to the simulator</Link></p>
-      </header>
-      <main className="guide">
+      <SiteHeader label="Connect your apps"><a href="/">Back to the simulator</a></SiteHeader>
+      <main className="card guide">
         <p className="muted">Stage 2 · deep assessment · optional</p>
         <h2>Connect your apps, read-only, in your own account</h2>
         <p>
