@@ -1,0 +1,154 @@
+// Convene offer: packages, pricing, the eclawmerce / FreshEyes split and the $10,000 assessment.
+// ALL PRICES ARE DRAFTS until AWAN and Justin (FreshEyes) agree them. Keep every price in this file.
+
+export const PLATFORM_MONTHLY = 998; // Full Claw HQ, per month (USD)
+
+export const PACKAGES = [
+  {
+    id: 'good',
+    tier: 'Good',
+    name: 'Start',
+    tagline: 'Prove it with one or two quick wins.',
+    includes: [
+      'Claw HQ (AI office platform)',
+      'Approval Desk: humans approve agent actions',
+      '1–2 quick-win workflows built for you',
+      'Monthly strategy check-in with FreshEyes',
+    ],
+    ecSetup: 1500,
+    ecPlatform: PLATFORM_MONTHLY,
+    ecManaged: 0,
+    feMonthly: 750,
+    feScope: 'Monthly strategy check-in',
+  },
+  {
+    id: 'better',
+    tier: 'Better',
+    name: 'Grow',
+    tagline: 'A managed team of agents across the business.',
+    includes: [
+      'Claw HQ and Approval Desk',
+      'Jarv-ish: meetings become agent tasks',
+      '5–8 agents with app integrations (Composio)',
+      'Managed support from eclawmerce',
+      'FreshEyes strategy plus some customer-facing tasks',
+    ],
+    ecSetup: 4000,
+    ecPlatform: PLATFORM_MONTHLY,
+    ecManaged: 1000,
+    feMonthly: 2000,
+    feScope: 'Strategy and some customer-facing tasks',
+  },
+  {
+    id: 'best',
+    tier: 'Best',
+    name: 'Scale',
+    tagline: 'A full AI office, run and optimised for you.',
+    includes: [
+      'Full AI office: Claw HQ, Jarv-ish, Approval Desk',
+      'Custom agents built for your workflows',
+      'Ongoing optimisation and managed support',
+      'FreshEyes runs strategy and customer-facing work',
+    ],
+    ecSetup: 7500,
+    ecPlatform: PLATFORM_MONTHLY,
+    ecManaged: 2500,
+    feMonthly: 4500,
+    feScope: 'Runs strategy and customer-facing work',
+  },
+];
+
+export const ecMonthly = (p) => p.ecPlatform + p.ecManaged;
+export const monthlyAfter = (p) => ecMonthly(p) + p.feMonthly;
+export const firstMonth = (p) => p.ecSetup + monthlyAfter(p);
+
+// Line items as the member sees them: one proposal, two companies.
+export function lineItems(p) {
+  return {
+    eclawmerce: [
+      ['One-off setup', p.ecSetup, 'once'],
+      ['Claw HQ platform', p.ecPlatform, 'month'],
+      ...(p.ecManaged ? [['Managed agents and support', p.ecManaged, 'month']] : []),
+    ],
+    fresheyes: [[p.feScope, p.feMonthly, 'month']],
+  };
+}
+
+// Recommendation rule (easy to edit). hours = staff hours saved per week at the chosen adoption.
+export const RECOMMEND = { goodMaxHours: 20, goodMaxOpps: 3, bestMinHours: 60, bestMinEmployees: 50 };
+
+export function recommendPackage({ hours, opps, employees }) {
+  if (hours < RECOMMEND.goodMaxHours || opps <= RECOMMEND.goodMaxOpps) return 'good';
+  if (hours >= RECOMMEND.bestMinHours || employees >= RECOMMEND.bestMinEmployees) return 'best';
+  return 'better';
+}
+
+// Payback for a package against the analysis net yearly gain (labour + margin − tools).
+// Monthly benefit = net gain / 12 − the package's monthly fees; the one-off setup is paid back from that.
+export function packageRoi(p, netYearly) {
+  const monthlyNet = netYearly / 12 - monthlyAfter(p);
+  const payback = monthlyNet > 0 ? p.ecSetup / monthlyNet : Infinity;
+  const year1 = netYearly - p.ecSetup - 12 * monthlyAfter(p);
+  return { monthlyNet, payback, year1 };
+}
+
+export const PASS_THROUGH = [
+  'AI usage is billed by OpenRouter directly to your own account, with a spending limit you set.',
+  'Composio (app connections) starts on its free plan.',
+];
+
+// Claw HQ 30-day pilot (eclawmerce.com/pages/clawhq-pilot).
+export const PILOT = {
+  url: 'https://eclawmerce.com/pages/clawhq-pilot',
+  days: 30,
+  promoPrice: 499,
+  promoUntil: '2026-12-31',
+  price: 998,
+};
+
+export function pilotPrice(date = new Date()) {
+  const end = new Date(PILOT.promoUntil + 'T23:59:59');
+  return date <= end ? PILOT.promoPrice : PILOT.price;
+}
+
+export function pilotText(date = new Date()) {
+  const promo = pilotPrice(date) === PILOT.promoPrice;
+  return promo
+    ? `Good can start with the ${PILOT.days}-day Claw HQ pilot: $${PILOT.promoPrice} until Dec 31, 2026, then $${PILOT.price}.`
+    : `Good can start with the ${PILOT.days}-day Claw HQ pilot: $${PILOT.price}.`;
+}
+
+// What the free assessment includes.
+export const ASSESSMENT = {
+  value: 10000,
+  cap: 10,
+  deliverables: [
+    ['AI readiness audit across six areas', 'eclawmerce', 1500],
+    ['Map of connected tools, data and workflows (Composio, read-only)', 'eclawmerce', 2500],
+    ['Ranked automation roadmap with hours saved and ROI per automation', 'eclawmerce', 2500],
+    ['60-minute strategy session', 'FreshEyes', 1500],
+    ['Executive report with Good / Better / Best proposal and 90-day plan', 'Both', 2000],
+  ],
+  terms: [
+    'Free for the first 10 Convene members this quarter.',
+    'You own the Composio account and can revoke access at any time.',
+    'Access is read-only.',
+    'Your data is deleted within 30 days unless you become a client.',
+    'NDA on request.',
+    'Healthcare members keep patient data out of the assessment.',
+  ],
+};
+
+export const deliverablesTotal = () => ASSESSMENT.deliverables.reduce((s, d) => s + d[2], 0);
+
+// Brand and partner details used in the report header, cover and footer.
+export const BRAND = {
+  name: 'eclawmerce',
+  site: 'www.eclawmerce.com',
+  email: 'awan@eclawmerce.com',
+  address: 'Office No 202, Paris Business Center, Soan Gardens, Islamabad',
+  taglines: ["Agents don't make money. Managed agents do.", 'Agents do the work. Humans stay accountable.'],
+  partner: 'FreshEyes',
+  partnerLogo: '/fresheyes-logo.png', // shown only if public/fresheyes-logo.png exists
+  booking: 'https://calendly.com/eclawmerce',
+};

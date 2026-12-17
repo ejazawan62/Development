@@ -1,0 +1,23 @@
+# eclawmerce Simulator — notes for Claude Code
+
+Read `docs/BUILD-PLAN.md` before changing anything. It is the full spec: what exists (must not break), the brand, and the phased work still to do.
+
+## Project
+- Next.js 15 (App Router, JavaScript, no TypeScript) + React 19. No UI library; all styles in `app/globals.css`.
+- `lib/engine.js` = all business logic (automation library, readiness scoring, ROI maths, Claude prompt, sanitizer). Keep logic here, not in components.
+- `app/api/analyze/route.js` = server route that calls the Claude Messages API with `ANTHROPIC_API_KEY` (never expose the key to the browser).
+- `components/Simulator.jsx` = form (incl. Stage 2 connected apps) + tabs (Readiness, Priorities, Transformation, ROI, Proposal, Executive report). `lib/packages.js` = packages, prices, recommendation rule, assessment deliverables, brand details. `app/connect/page.js` = member guide. `components/Charts.jsx` = SVG impact/effort matrix and ROI payback chart.
+- Brand assets: `public/eclawmerce-logo.png` (full logo), `public/eclawmerce-mark.png` (claw mark), `app/icon.png` (favicon).
+
+## Commands (Windows, run in the project folder)
+- `npm install` · `npm run dev` (http://localhost:3000) · `npm run build` · `npm start`
+- The owner's PC has Windows Smart App Control: downloaded `.bat`/`.ps1` scripts are blocked. Never ask them to run a script file; use npm commands.
+- Node v26 is installed. Next must stay on a patched 15.x (>= 15.5.31 is installed). Never run `npm audit fix --force`.
+
+## Rules
+- Do not remove any feature listed under "Existing functionality" in the build plan. Run the acceptance checklist after each phase.
+- Every user-facing number must come from `lib/engine.js` or `lib/packages.js`, never hard-coded in JSX.
+- Escape nothing by hand: render text through React. Never use `dangerouslySetInnerHTML` with model or user text.
+- Secrets only in `.env.local` (local) and Vercel env vars (live). `.env*.local` is git-ignored.
+- Prices in `lib/packages.js` are drafts until AWAN and Justin (FreshEyes) agree them; keep them in that one file.
+- Ask before: deleting files, changing prices, pushing to GitHub, or deploying.
