@@ -7,10 +7,12 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "hash-password": "node --no-warnings scripts/hash-password.mjs"
   },
   "dependencies": {
     "next": "^15.5.31",
+    "pg": "^8.23.1",
     "react": "^19.1.2",
     "react-dom": "^19.1.2"
   },

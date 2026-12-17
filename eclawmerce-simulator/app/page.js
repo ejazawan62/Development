@@ -1,10 +1,10 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import Simulator from '@/components/Simulator';
-import { BRAND } from '@/lib/packages';
+import { getUser } from '@/lib/auth-server';
+import { dbConfigured } from '@/lib/db';
+import { partnerLogo } from '@/lib/partner';
 
-export default function Page() {
-  // Use the FreshEyes logo only when the file has been added to public/.
-  const hasPartnerLogo = existsSync(join(process.cwd(), 'public', BRAND.partnerLogo));
-  return <Simulator partnerLogo={hasPartnerLogo ? BRAND.partnerLogo : null} />;
+export const dynamic = 'force-dynamic';
+
+export default async function Page() {
+  return <Simulator partnerLogo={partnerLogo()} dbOn={dbConfigured()} user={await getUser()} />;
 }

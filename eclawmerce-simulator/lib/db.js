@@ -1,0 +1,111 @@
+// Hosted Postgres (Neon) via DATABASE_URL. Server-only.
+import { randomBytes, randomUUID } from 'node:crypto';
+import pg from 'pg';
+
+export const dbConfigured = () => !!process.env.DATABASE_URL;
+
+let pool, ready;
+
+function getPool() {
+  if (!pool) {
+    // Reuse one pool across hot reloads in development.
+    pool = globalThis.__ecmPool ||= new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 3, idleTimeoutMillis: 10000 });
+  }
+  return pool;
+}
+
+async function q(text, params) {
+  if (!ready) ready = ensureSchema().catch((e) => { ready = null; throw e; });
+  await ready;
+  return getPool().query(text, params);
+}
+
+async function ensureSchema() {
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS assessments (
+      id uuid PRIMARY KEY,
+      token text UNIQUE NOT NULL,
+      name text NOT NULL,
+      url text NOT NULL DEFAULT '',
+      industry text NOT NULL DEFAULT '',
+      status text NOT NULL DEFAULT 'Draft',
+      package text,
+      score int,
+      inputs jsonb NOT NULL,
+      result jsonb NOT NULL,
+      opts jsonb NOT NULL,
+      created_by text,
+      created_at timestamptz NOT NULL DEFAULT now(),
+      updated_at timestamptz NOT NULL DEFAULT now()
+    );
+    CREATE INDEX IF NOT EXISTS assessments_created_idx ON assessments (created_at DESC);
+    CREATE TABLE IF NOT EXISTS rate_events (
+      key text NOT NULL,
+      at timestamptz NOT NULL DEFAULT now()
+    );
+    CREATE INDEX IF NOT EXISTS rate_events_key_idx ON rate_events (key, at);
+  `);
+}
+
+const row = (r) =>
+  r && {
+    id: r.id, token: r.token, name: r.name, url: r.url, industry: r.industry, status: r.status, package: r.package,
+    score: r.score, inputs: r.inputs, result: r.result, opts: r.opts, createdBy: r.created_by,
+    createdAt: r.created_at?.toISOString?.() ?? r.created_at, updatedAt: r.updated_at?.toISOString?.() ?? r.updated_at,
+  };
+
+// a = { inputs, result, opts, status, package, score } (already cleaned)
+export async function createAssessment(a, user) {
+  const id = randomUUID();
+  const token = randomBytes(24).toString('base64url'); // 192 bits: unguessable client link
+  const { rows } = await q(
+    `INSERT INTO assessments (id, token, name, url, industry, status, package, score, inputs, result, opts, created_by)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *`,
+    [id, token, a.inputs.name, a.inputs.url, a.inputs.ind, a.status, a.package, a.score, a.inputs, a.result, a.opts, user]
+  );
+  return row(rows[0]);
+}
+
+export async function updateAssessment(id, a) {
+  const { rows } = await q(
+    `UPDATE assessments SET name=$2, url=$3, industry=$4, status=$5, package=$6, score=$7, inputs=$8, result=$9, opts=$10, updated_at=now()
+     WHERE id=$1 RETURNING *`,
+    [id, a.inputs.name, a.inputs.url, a.inputs.ind, a.status, a.package, a.score, a.inputs, a.result, a.opts]
+  );
+  return row(rows[0]) || null;
+}
+
+const isUuid = (s) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(s));
+
+export async function getAssessment(id) {
+  if (!isUuid(id)) return null;
+  const { rows } = await q('SELECT * FROM assessments WHERE id=$1', [id]);
+  return row(rows[0]) || null;
+}
+
+export async function getByToken(token) {
+  if (!/^[A-Za-z0-9_-]{20,64}$/.test(String(token))) return null;
+  const { rows } = await q('SELECT * FROM assessments WHERE token=$1', [token]);
+  return row(rows[0]) || null;
+}
+
+export async function listAssessments({ search = '', status = '' } = {}) {
+  const where = [], params = [];
+  if (search) { params.push('%' + search.replace(/[%_\\]/g, '\\$&') + '%'); where.push(`(name ILIKE $${params.length} OR url ILIKE $${params.length})`); }
+  if (status) { params.push(status); where.push(`status = $${params.length}`); }
+  const { rows } = await q(
+    `SELECT id, token, name, url, industry, status, package, score, created_by, created_at, updated_at, inputs, result, opts
+     FROM assessments ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY created_at DESC LIMIT 500`,
+    params
+  );
+  return rows.map(row);
+}
+
+// Count events for key in the last windowSec seconds and record this one if under the limit.
+export async function hitRate(key, limit, windowSec) {
+  await q(`DELETE FROM rate_events WHERE at < now() - interval '1 day'`);
+  const { rows } = await q(`SELECT count(*)::int AS n FROM rate_events WHERE key=$1 AND at > now() - make_interval(secs => $2)`, [key, windowSec]);
+  if (rows[0].n >= limit) return false;
+  await q('INSERT INTO rate_events (key) VALUES ($1)', [key]);
+  return true;
+}

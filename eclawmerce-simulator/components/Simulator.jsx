@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   INDUSTRIES, TOOLS, TABS, SAMPLE, money, quad, localAnalyze, normalizeInput, computeRoi,
-  overallScore, level, summaryText, roadmap, paybackText, APPS, VOLUMES, dataMap,
+  overallScore, level, summaryText, roadmap, paybackText, APPS, VOLUMES, dataMap, STATUSES,
 } from '@/lib/engine';
 import {
   PACKAGES, ecMonthly, monthlyAfter, firstMonth, lineItems, recommendPackage, packageRoi,
@@ -21,12 +21,35 @@ function blankForm(src = SAMPLE) {
   };
 }
 
-export default function Simulator({ partnerLogo = null }) {
-  const [form, setForm] = useState(() => blankForm());
-  const [inp, setInp] = useState(() => normalizeInput(SAMPLE));
-  const [res, setRes] = useState(() => localAnalyze(normalizeInput(SAMPLE)));
-  const [isSample, setIsSample] = useState(true);
-  const [opts, setOpts] = useState({ adopt: 70, mult: 1, upside: true });
+export function TopBar({ title = 'Simulator', user = null }) {
+  return (
+    <header className="top">
+      <h1 className="brand"><img src="/eclawmerce-mark.png" alt="eclawmerce logo" /><b>eclawmerce</b><span>{title}</span></h1>
+      {user ? (
+        <nav className="topnav no-print">
+          <a href="/">New analysis</a>
+          <a href="/assessments">Assessments</a>
+          {user !== 'local' && (
+            <form method="post" action="/api/auth/logout"><button type="submit" className="link">Log out</button></form>
+          )}
+        </nav>
+      ) : (
+        <p>AI readiness, automation priorities and ROI for any business</p>
+      )}
+    </header>
+  );
+}
+
+// initial = a saved assessment (from the database) to open instead of the browser's last analysis.
+export default function Simulator({ partnerLogo = null, initial = null, dbOn = false, user = null }) {
+  const [form, setForm] = useState(() => blankForm(initial?.inputs));
+  const [inp, setInp] = useState(() => (initial ? initial.inputs : normalizeInput(SAMPLE)));
+  const [res, setRes] = useState(() => (initial ? initial.result : localAnalyze(normalizeInput(SAMPLE))));
+  const [isSample, setIsSample] = useState(!initial);
+  const [opts, setOpts] = useState(() => initial?.opts || { adopt: 70, mult: 1, upside: true });
+  const [meta, setMeta] = useState(() => ({
+    id: initial?.id || null, token: initial?.token || null, status: initial?.status || 'Draft', pkg: initial?.package || '',
+  }));
   const [tab, setTab] = useState('readiness');
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
@@ -36,7 +59,7 @@ export default function Simulator({ partnerLogo = null }) {
   // Restore last analysis, read the hash, and check whether Claude is configured.
   useEffect(() => {
     try {
-      const s = JSON.parse(localStorage.getItem(STORE) || 'null');
+      const s = initial ? null : JSON.parse(localStorage.getItem(STORE) || 'null');
       if (s?.res && s?.inp) {
         setForm(blankForm(s.inp)); setInp(s.inp); setRes(s.res); setIsSample(!!s.isSample);
         if (s.opts) setOpts(s.opts);
@@ -54,7 +77,7 @@ export default function Simulator({ partnerLogo = null }) {
   }, []);
 
   useEffect(() => {
-    if (!loaded.current) return;
+    if (!loaded.current || initial) return;
     try { localStorage.setItem(STORE, JSON.stringify({ inp, res, isSample, opts })); } catch {}
   }, [inp, res, isSample, opts]);
 
@@ -94,13 +117,11 @@ export default function Simulator({ partnerLogo = null }) {
   const n = overallScore(res);
   const summary = summaryText(res, inp, opts.adopt, r);
   const rec = recommendPackage({ hours: r.hrs, opps: res.opps.length, employees: inp.emp });
+  const chosen = meta.pkg || null;
 
   return (
     <>
-      <header className="top">
-        <h1 className="brand"><img src="/eclawmerce-mark.png" alt="eclawmerce logo" /><b>eclawmerce</b><span>Simulator</span></h1>
-        <p>AI readiness, automation priorities and ROI for any business</p>
-      </header>
+      <TopBar user={user} />
       <div className="wrap">
         <aside>
           <form onSubmit={analyze}>
@@ -183,6 +204,7 @@ export default function Simulator({ partnerLogo = null }) {
             {isSample && <>&nbsp; Sample business (made up). Enter your own and press Analyze.</>}
           </div>
           <h2>{inp.name}</h2>
+          <SaveBar dbOn={dbOn} meta={meta} setMeta={setMeta} rec={rec} payload={{ inputs: inp, result: res, opts }} isSample={isSample} />
           <nav className="tabs">
             {TABS.map(([k, v]) => <a key={k} href={'#' + k} className={tab === k ? 'on' : ''}>{v}</a>)}
           </nav>
@@ -191,8 +213,8 @@ export default function Simulator({ partnerLogo = null }) {
             {tab === 'priorities' && <Priorities opps={res.opps} />}
             {tab === 'transformation' && <Transformation opps={res.opps} r={r} adopt={opts.adopt} />}
             {tab === 'roi' && <Roi r={r} opts={opts} setOpts={setOpts} />}
-            {tab === 'proposal' && <Proposal r={r} rec={rec} />}
-            {tab === 'report' && <Report res={res} inp={inp} r={r} n={n} summary={summary} adopt={opts.adopt} rec={rec} partnerLogo={partnerLogo} />}
+            {tab === 'proposal' && <Proposal r={r} rec={rec} chosen={chosen} />}
+            {tab === 'report' && <Report res={res} inp={inp} r={r} n={n} summary={summary} adopt={opts.adopt} rec={rec} chosen={chosen} partnerLogo={partnerLogo} when={initial?.updatedAt} />}
           </section>
         </main>
       </div>
@@ -312,13 +334,14 @@ function Roi({ r, opts, setOpts }) {
   );
 }
 
-function PackageCard({ p, r, rec }) {
+function PackageCard({ p, r, rec, chosen }) {
   const li = lineItems(p);
   const pr = packageRoi(p, r.net);
-  const isRec = p.id === rec;
+  const isRec = p.id === rec, isChosen = p.id === chosen;
+  const label = [isRec && 'Recommended', isChosen && 'Chosen'].filter(Boolean).join(' · ');
   return (
-    <div className={'pkg' + (isRec ? ' rec' : '')}>
-      {isRec && <span className="tag r">Recommended</span>}
+    <div className={'pkg' + (p.id === (chosen || rec) ? ' rec' : '')}>
+      {label && <span className={'tag' + (p.id === (chosen || rec) ? ' r' : '')}>{label}</span>}
       <h3>{p.tier}: {p.name}</h3>
       <p className="muted">{p.tagline}</p>
       <ul>{p.includes.map((x) => <li key={x}>{x}</li>)}</ul>
@@ -344,11 +367,11 @@ function PackageCard({ p, r, rec }) {
   );
 }
 
-function Proposal({ r, rec }) {
+function Proposal({ r, rec, chosen }) {
   return (
     <>
       <p className="muted">Three options, one team: eclawmerce builds and runs the agents; {BRAND.partner} leads strategy. Prices are drafts.</p>
-      <div className="pkgs">{PACKAGES.map((p) => <PackageCard key={p.id} p={p} r={r} rec={rec} />)}</div>
+      <div className="pkgs">{PACKAGES.map((p) => <PackageCard key={p.id} p={p} r={r} rec={rec} chosen={chosen} />)}</div>
       <ul className="muted notes">
         {PASS_THROUGH.map((x) => <li key={x}>{x}</li>)}
         <li>{pilotText()}</li>
@@ -358,12 +381,12 @@ function Proposal({ r, rec }) {
   );
 }
 
-function Report({ res, inp, r, n, summary, adopt, rec, partnerLogo }) {
+export function Report({ res, inp, r, n, summary, adopt, rec, chosen = null, partnerLogo, readOnly = false, when = null }) {
   const paper = useRef(null);
   const [msg, setMsg] = useState('');
   const [p1, p2, p3] = roadmap(res.opps);
   const map = dataMap(inp, res.opps);
-  const date = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  const date = (when ? new Date(when) : new Date()).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(paper.current.innerText.replace(/\n{3,}/g, '\n\n'));
@@ -377,7 +400,7 @@ function Report({ res, inp, r, n, summary, adopt, rec, partnerLogo }) {
     <>
       <div className="acts no-print" style={{ margin: '0 0 16px' }}>
         <button type="button" className="go" onClick={() => window.print()}>Print / save as PDF</button>
-        <button type="button" onClick={copy}>Copy report text</button>
+        {!readOnly && <button type="button" onClick={copy}>Copy report text</button>}
       </div>
       <div className="status no-print">{msg}</div>
       <article className="paper" ref={paper}>
@@ -456,7 +479,7 @@ function Report({ res, inp, r, n, summary, adopt, rec, partnerLogo }) {
             <tbody>
               {PACKAGES.map((p) => (
                 <tr key={p.id}>
-                  <td><b>{p.tier}: {p.name}</b>{p.id === rec ? ' (recommended)' : ''}<br /><span className="muted">{p.includes.join(' · ')}</span></td>
+                  <td><b>{p.tier}: {p.name}</b>{[p.id === rec && 'recommended', p.id === chosen && 'chosen'].filter(Boolean).map((x) => ` (${x})`).join('')}<br /><span className="muted">{p.includes.join(' · ')}</span></td>
                   <td className="n">{money(p.ecSetup)} setup<br />{money(ecMonthly(p))}/mo</td>
                   <td className="n">{money(p.feMonthly)}/mo</td>
                   <td className="n">{money(firstMonth(p))}</td>
@@ -493,5 +516,56 @@ function Report({ res, inp, r, n, summary, adopt, rec, partnerLogo }) {
         </footer>
       </article>
     </>
+  );
+}
+
+// Save to the database (Phase 4): status, chosen package, and a read-only client link.
+function SaveBar({ dbOn, meta, setMeta, rec, payload, isSample }) {
+  const [msg, setMsg] = useState('');
+  const [saving, setSaving] = useState(false);
+  if (!dbOn) {
+    return <p className="savebar muted no-print">Saving needs a database (DATABASE_URL). This analysis is kept in this browser only.</p>;
+  }
+  const link = meta.token ? `/r/${meta.token}` : '';
+  const save = async () => {
+    setSaving(true);
+    setMsg('Saving…');
+    try {
+      const body = JSON.stringify({ ...payload, status: meta.status, package: meta.pkg || null });
+      const resp = await fetch(meta.id ? `/api/assessments/${meta.id}` : '/api/assessments', {
+        method: meta.id ? 'PUT' : 'POST', headers: { 'content-type': 'application/json' }, body,
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || 'Save failed');
+      if (!meta.id) { location.href = `/assessments/${data.id}${location.hash}`; return; }
+      setMsg('Saved.');
+    } catch (err) {
+      setMsg(`Not saved: ${err.message}`);
+    } finally {
+      setSaving(false);
+    }
+  };
+  const copyLink = async () => {
+    try { await navigator.clipboard.writeText(location.origin + link); setMsg('Client link copied.'); } catch { setMsg('Copy was blocked; copy the link by hand.'); }
+  };
+  return (
+    <div className="savebar no-print">
+      <label>Status
+        <select value={meta.status} onChange={(e) => setMeta((m) => ({ ...m, status: e.target.value }))}>
+          {STATUSES.map((s) => <option key={s}>{s}</option>)}
+        </select>
+      </label>
+      <label>Chosen package
+        <select value={meta.pkg} onChange={(e) => setMeta((m) => ({ ...m, pkg: e.target.value }))}>
+          <option value="">Not chosen yet</option>
+          {PACKAGES.map((p) => <option key={p.id} value={p.id}>{p.tier}: {p.name}{p.id === rec ? ' (recommended)' : ''}</option>)}
+        </select>
+      </label>
+      <button type="button" className="go" onClick={save} disabled={saving || (isSample && !meta.id)} title={isSample && !meta.id ? 'Analyze a business first' : ''}>
+        {meta.id ? 'Save changes' : 'Save assessment'}
+      </button>
+      {link && <button type="button" onClick={copyLink}>Copy client link</button>}
+      <span className="status" role="status">{msg}{link && !msg ? <a href={link} target="_blank" rel="noopener noreferrer">Open client view</a> : null}</span>
+    </div>
   );
 }

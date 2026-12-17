@@ -1,0 +1,67 @@
+import { TopBar } from '@/components/Simulator';
+import { getUser } from '@/lib/auth-server';
+import { dbConfigured, listAssessments } from '@/lib/db';
+import { INDUSTRIES, STATUSES, level } from '@/lib/engine';
+import { PACKAGES } from '@/lib/packages';
+
+export const dynamic = 'force-dynamic';
+export const metadata = { title: 'Assessments · eclawmerce Simulator', robots: { index: false } };
+
+const fmt = (d) => new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+const pkgName = (id) => { const p = PACKAGES.find((x) => x.id === id); return p ? `${p.tier}: ${p.name}` : '—'; };
+
+export default async function AssessmentsPage({ searchParams }) {
+  const sp = await searchParams;
+  const search = typeof sp?.q === 'string' ? sp.q.slice(0, 100) : '';
+  const status = STATUSES.includes(sp?.status) ? sp.status : '';
+  const user = await getUser();
+  let list = [], error = '';
+  if (dbConfigured()) {
+    try { list = await listAssessments({ search, status }); } catch (e) { error = 'Could not reach the database: ' + (e.code || e.message); }
+  }
+  return (
+    <>
+      <TopBar title="Assessments" user={user} />
+      <main className="list">
+        <h2>Assessments</h2>
+        {!dbConfigured() ? (
+          <p>No database is set up. Add <code>DATABASE_URL</code> (your Neon connection string) to the environment, then restart.</p>
+        ) : (
+          <>
+            <form className="filters" method="get">
+              <label htmlFor="q">Search<input id="q" name="q" type="search" defaultValue={search} placeholder="Business name or website" /></label>
+              <label htmlFor="status">Status
+                <select id="status" name="status" defaultValue={status}>
+                  <option value="">All</option>
+                  {STATUSES.map((s) => <option key={s}>{s}</option>)}
+                </select>
+              </label>
+              <button type="submit">Filter</button>
+            </form>
+            {error && <p className="status">{error}</p>}
+            <p className="muted">{list.length} {list.length === 1 ? 'assessment' : 'assessments'}{search || status ? ' match' : ''}</p>
+            {list.length > 0 && (
+              <table className="stack">
+                <thead><tr><th>Business</th><th>Industry</th><th className="n">Readiness</th><th>Status</th><th>Package</th><th>Created</th><th>Client link</th></tr></thead>
+                <tbody>
+                  {list.map((a) => (
+                    <tr key={a.id}>
+                      <td data-l="Business"><a href={`/assessments/${a.id}`}><b>{a.name}</b></a><br /><span className="muted">{a.url}</span></td>
+                      <td data-l="Industry">{INDUSTRIES[a.industry] || a.industry}</td>
+                      <td data-l="Readiness" className="n">{a.score ?? '—'}{a.score != null && <span className="muted"> {level(a.score)}</span>}</td>
+                      <td data-l="Status"><span className={'tag st-' + a.status.toLowerCase().replace(/\s+/g, '-')}>{a.status}</span></td>
+                      <td data-l="Package">{pkgName(a.package)}</td>
+                      <td data-l="Created">{fmt(a.createdAt)}</td>
+                      <td data-l="Client link"><a href={`/r/${a.token}`} target="_blank" rel="noopener noreferrer">Open</a></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            {list.length === 0 && !error && <p className="empty">No assessments yet. <a href="/">Run an analysis</a> and press Save assessment.</p>}
+          </>
+        )}
+      </main>
+    </>
+  );
+}

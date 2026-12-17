@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { buildPrompt, localAnalyze, normalizeInput, sanitizeAnalysis } from '@/lib/engine';
+import { getUser } from '@/lib/auth-server';
+import { ANALYZE_LIMIT, allow } from '@/lib/ratelimit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -10,9 +12,15 @@ export async function GET() {
 }
 
 export async function POST(req) {
+  const user = await getUser();
+  if (!user) return NextResponse.json({ error: 'please log in' }, { status: 401 });
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) {
     return NextResponse.json({ error: 'ANTHROPIC_API_KEY is not set on the server.' }, { status: 503 });
+  }
+
+  if (!(await allow('analyze:' + user, ANALYZE_LIMIT(), 3600))) {
+    return NextResponse.json({ error: `limit of ${ANALYZE_LIMIT()} Claude analyses an hour reached; try again later` }, { status: 429 });
   }
 
   let input;

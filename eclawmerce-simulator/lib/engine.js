@@ -352,3 +352,38 @@ export function dataMap(p, opps) {
     opps: opps.map((o, i) => ({ ...o, i })).filter((o) => appMatches(a, o)),
   }));
 }
+
+// Assessment statuses (Phase 4).
+export const STATUSES = ['Draft', 'Shared', 'Proposal sent', 'Won', 'Lost'];
+
+// Clean a saved result (same shape as localAnalyze) coming back from the browser. Fills gaps from base.
+export function sanitizeResult(v, base) {
+  const s = (x, n, d = '') => String(x ?? d).slice(0, n);
+  const readiness = DIMS.map((name, i) => {
+    const d = (Array.isArray(v?.readiness) && v.readiness[i]) || base.readiness[i];
+    return { name, score: Math.round(clamp(num(d.score, base.readiness[i].score), 0, 100)), note: s(d.note, 220, base.readiness[i].note) };
+  });
+  const src = Array.isArray(v?.opps) && v.opps.length ? v.opps : base.opps;
+  const opps = src.slice(0, 8).map((o) => ({
+    name: s(o.name, 70, 'Automation'),
+    area: s(o.area, 20, 'Operations'),
+    hours: Math.round(clamp(num(o.hours, 3), 0, 200) * 10) / 10,
+    setup: Math.round(clamp(num(o.setup, 1500), 0, 500000)),
+    monthly: Math.round(clamp(num(o.monthly, 100), 0, 50000)),
+    impact: Math.round(clamp(num(o.impact, 6), 1, 10)),
+    effort: Math.round(clamp(num(o.effort, 5), 1, 10)),
+    lift: clamp(num(o.lift, 0), 0, 5),
+    before: s(o.before, 120),
+    after: s(o.after, 120),
+  }));
+  const risks = (Array.isArray(v?.risks) && v.risks.length ? v.risks : base.risks).slice(0, 5).map((x) => s(x, 240));
+  return { by: v?.by === 'claude' ? 'claude' : 'local', readiness, opps, summary: s(v?.summary, 700), risks };
+}
+
+export function normalizeOpts(o = {}) {
+  return {
+    adopt: Math.round(clamp(num(o.adopt, 70), 20, 100) / 5) * 5,
+    mult: Math.round(clamp(num(o.mult, 1), 0.5, 2) * 10) / 10,
+    upside: o.upside !== false,
+  };
+}

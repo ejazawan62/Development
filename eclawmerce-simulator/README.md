@@ -18,7 +18,23 @@ There are two ways to analyze:
 - **Analyze with Claude**: a real analysis via the Claude API. It needs `ANTHROPIC_API_KEY`.
 - **Quick estimate**: built-in rules for each industry. Works with no key and no internet.
 
-The last analysis is saved in the browser (localStorage).
+The last analysis is saved in the browser (localStorage). With a database set up you can also **save assessments** (status Draft / Shared / Proposal sent / Won / Lost and the package the member chose), find them again at `/assessments`, and send the member a read-only report link (`/r/...`) that needs no login.
+
+## Login and saved assessments
+
+The simulator and `/assessments` are internal and need a login. The member guide (`/connect`) and client report links (`/r/...`) are public.
+
+1. **Database (Neon).** Create a free project at https://neon.tech, open **Connect**, and copy the connection string (it starts with `postgresql://` and ends with `?sslmode=require`). Put it in `DATABASE_URL`. The tables are created automatically the first time the app uses them.
+2. **Login.** Choose a password (at least 10 characters) and turn it into a hash:
+   ```bash
+   npm run hash-password -- "your password here"
+   ```
+   Put your email in `ADMIN_EMAIL` and the printed line in `ADMIN_PASSWORD_HASH`. The password itself is not stored anywhere.
+3. Restart the app.
+
+Locally, `npm run dev` works without any of this (no login, browser-only saving). `npm start` and the live site stay locked until `ADMIN_EMAIL` and `ADMIN_PASSWORD_HASH` are set.
+
+Claude analysis is limited to 20 per user per hour (change with `ANALYZE_LIMIT_PER_HOUR`), and login attempts to 10 per 15 minutes.
 
 ## Run it on your computer
 
@@ -51,12 +67,12 @@ For a production build on your machine, run `npm run build` and then `npm start`
    git push -u origin main
    ```
 2. Go to https://vercel.com/new, import the repo, and keep the defaults (Next.js is detected automatically).
-3. Under **Environment Variables**, add `ANTHROPIC_API_KEY` (and optionally `ANTHROPIC_MODEL`).
+3. Under **Environment Variables**, add `ANTHROPIC_API_KEY`, `DATABASE_URL`, `ADMIN_EMAIL` and `ADMIN_PASSWORD_HASH` (and optionally `ANTHROPIC_MODEL`, `SESSION_SECRET`, `ANALYZE_LIMIT_PER_HOUR`). Tip: Vercel's Neon integration can fill in `DATABASE_URL` for you.
 4. Click **Deploy**. You'll get a `*.vercel.app` link, and you can attach your own domain (for example `simulator.eclawmerce.com`) under **Settings → Domains**.
 
 Every push to `main` redeploys automatically.
 
-> Once it's public, anyone with the link can use your API key through the Analyze button. Before sharing widely, add a login or a rate limit. You can also leave the key out and use the Quick estimate only.
+> Only logged-in users can run Claude analyses, and each user is rate-limited. Client report links are unguessable but anyone who has one can open it, so share them only with the member.
 
 ## Project structure
 
@@ -65,14 +81,26 @@ app/
   layout.js            fonts and page shell
   page.js              home page → Simulator (shows the FreshEyes logo if public/fresheyes-logo.png exists)
   connect/page.js      member guide: connect apps read-only through Composio, and revoke
+  login/page.js        login form (internal pages)
+  assessments/         saved assessments: list with search and status filter; [id] opens one in the simulator
+  r/[token]/page.js    read-only client report link (no login)
+  api/assessments/     save and update assessments
+  api/auth/            log in / log out (httpOnly session cookie)
+middleware.js          sends logged-out visitors of internal pages to /login
   globals.css          all styles (light/dark, mobile, print)
   api/analyze/route.js server route that calls the Claude API (key stays on the server)
 components/
-  Simulator.jsx        form, tabs, readiness/priorities/transformation/ROI/report views
+  Simulator.jsx        form, tabs, readiness/priorities/transformation/ROI/proposal/report views, save bar
+  ClientReport.jsx     report view used by the client link
   Charts.jsx           impact-effort matrix and ROI payback chart (SVG)
 lib/
   engine.js            automation library, Stage 2 apps and volumes, scoring rules, ROI maths, Claude prompt + sanitizer
   packages.js          packages and prices (DRAFT), recommendation rule, pilot, $10,000 assessment, brand/contact
+  db.js                Neon / Postgres: assessments table, queries, rate-limit events
+  session.js           signed login cookie; password.js: scrypt password hashing
+  ratelimit.js         per-user limits (database, or memory without one)
+scripts/
+  hash-password.mjs    npm run hash-password -- "password" → ADMIN_PASSWORD_HASH
 ```
 
 ## Customising
