@@ -31,6 +31,8 @@ The simulator and `/assessments` are internal and need a login. The member guide
 
 Locally, `npm run dev` works without any of this (no login, browser-only saving). `npm start` and the live site stay locked until `ADMIN_EMAIL` and `ADMIN_PASSWORD` (or `ADMIN_PASSWORD_HASH`) are set.
 
+**Accounts.** Anyone can create their own account at `/signup` (name, email, password; stored hashed in the database, so you never add users yourself). Each person sees only the assessments they saved; the `ADMIN_EMAIL` account sees everything, including Convene intakes. Signups are limited to 5 per connection per hour; set `SIGNUP_ENABLED=false` to close them.
+
 Claude analysis is limited to 20 per user per hour (change with `ANALYZE_LIMIT_PER_HOUR`), and login attempts to 10 per 15 minutes.
 
 ## Convene offer pages (public)

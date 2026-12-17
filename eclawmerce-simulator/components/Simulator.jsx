@@ -21,7 +21,7 @@ function blankForm(src = SAMPLE) {
   };
 }
 
-export function TopBar({ title = 'Simulator', user = null }) {
+export function TopBar({ title = 'Simulator', user = null, admin = false }) {
   return (
     <header className="top">
       <div className="top-in">
@@ -31,7 +31,7 @@ export function TopBar({ title = 'Simulator', user = null }) {
         {user ? (
           <nav className="topnav no-print" aria-label="Main">
             <a href="/assessments">Assessments</a>
-            <a href="/convene">Convene page</a>
+            {admin && <a href="/convene">Convene page</a>}
             {user !== 'local' && (
               <form method="post" action="/api/auth/logout"><button type="submit" className="btn-ghost">Log out</button></form>
             )}
@@ -46,7 +46,7 @@ export function TopBar({ title = 'Simulator', user = null }) {
 }
 
 // initial = a saved assessment (from the database) to open instead of the browser's last analysis.
-export default function Simulator({ partnerLogo = null, initial = null, dbOn = false, user = null }) {
+export default function Simulator({ partnerLogo = null, initial = null, dbOn = false, user = null, admin = false }) {
   const [form, setForm] = useState(() => blankForm(initial?.inputs));
   const [inp, setInp] = useState(() => (initial ? initial.inputs : normalizeInput(SAMPLE)));
   const [res, setRes] = useState(() => (initial ? initial.result : localAnalyze(normalizeInput(SAMPLE))));
@@ -126,7 +126,7 @@ export default function Simulator({ partnerLogo = null, initial = null, dbOn = f
 
   return (
     <>
-      <TopBar user={user} />
+      <TopBar user={user} admin={admin} />
       <div className="wrap">
         <aside>
           <form className="card formcard" onSubmit={analyze}>

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getUser } from '@/lib/auth-server';
 import { cleanAssessment, readJson } from '@/lib/assessment';
 import { createAssessment, dbConfigured, listAssessments } from '@/lib/db';
+import { isAdmin } from '@/lib/access';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -13,7 +14,7 @@ export async function GET(req) {
   if (!user) return NextResponse.json({ error: 'Please log in.' }, { status: 401 });
   if (!dbConfigured()) return noDb();
   const sp = new URL(req.url).searchParams;
-  const list = await listAssessments({ search: sp.get('q') || '', status: sp.get('status') || '' });
+  const list = await listAssessments({ search: sp.get('q') || '', status: sp.get('status') || '', owner: isAdmin(user) ? null : user });
   return NextResponse.json(list.map(({ inputs, result, opts, ...rest }) => rest));
 }
 

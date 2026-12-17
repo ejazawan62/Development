@@ -23,6 +23,7 @@ In the import screen (or later under **Settings → Environment Variables**), ad
 | `ANTHROPIC_MODEL` | optional | Claude model (default in `.env.example`) |
 | `NOTIFY_EMAIL` | optional, default awan@eclawmerce.com | Who gets intake alerts |
 | `SESSION_SECRET` | optional long random string | Signs login cookies |
+| `SIGNUP_ENABLED` | optional, default on; `false` closes `/signup` | Self-service accounts |
 | `ANALYZE_LIMIT_PER_HOUR` | optional, default 20 | Claude analyses per user per hour |
 
 Tip: under **Storage → Connect Database**, Vercel's Neon integration can create the database and fill in `DATABASE_URL` for you. Tables are created automatically on first use.

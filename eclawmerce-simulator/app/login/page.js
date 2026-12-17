@@ -1,4 +1,6 @@
 import { authConfigured } from '@/lib/session';
+import { dbConfigured } from '@/lib/db';
+import { signupOpen } from '@/lib/access';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Log in · eclawmerce Simulator', robots: { index: false } };
@@ -7,6 +9,7 @@ const MSG = {
   bad: 'That email and password do not match.',
   wait: 'Too many attempts. Wait 15 minutes and try again.',
   setup: 'Login is not set up yet.',
+  error: 'Something went wrong. Please try again.',
   hash: 'Login is set up wrongly: the ADMIN_PASSWORD_HASH value in Vercel is incomplete or damaged. Simplest fix: add an ADMIN_PASSWORD variable with your password instead, then redeploy.',
 };
 
@@ -19,7 +22,7 @@ export default async function LoginPage({ searchParams }) {
       <div className="card login">
         <a className="brand" href="/convene" aria-label="eclawmerce home"><img src="/eclawmerce-mark.png" alt="" /><b>eclawmerce</b><span>Simulator</span></a>
         <h1>Welcome back</h1>
-        <p className="muted">Log in to run and save assessments.</p>
+        <p className="muted">Log in to run and save your assessments.</p>
         {on ? (
           <form method="post" action="/api/auth/login">
             <input type="hidden" name="next" value={next} />
@@ -36,6 +39,7 @@ export default async function LoginPage({ searchParams }) {
             (see the README), then restart.
           </p>
         )}
+        {on && signupOpen() && dbConfigured() && <p className="switch">New here? <a href="/signup">Create an account</a></p>}
       </div>
     </main>
   );

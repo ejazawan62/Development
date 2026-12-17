@@ -46,6 +46,14 @@ async function ensureSchema() {
       at timestamptz NOT NULL DEFAULT now()
     );
     CREATE INDEX IF NOT EXISTS rate_events_key_idx ON rate_events (key, at);
+    CREATE TABLE IF NOT EXISTS users (
+      id uuid PRIMARY KEY,
+      email text UNIQUE NOT NULL,
+      name text NOT NULL DEFAULT '',
+      password_hash text NOT NULL,
+      created_at timestamptz NOT NULL DEFAULT now()
+    );
+    CREATE INDEX IF NOT EXISTS assessments_owner_idx ON assessments (created_by, created_at DESC);
   `);
 }
 
@@ -91,8 +99,10 @@ export async function getByToken(token) {
   return row(rows[0]) || null;
 }
 
-export async function listAssessments({ search = '', status = '' } = {}) {
+// owner: when given, only that user's assessments (members); admins pass null to see everything.
+export async function listAssessments({ search = '', status = '', owner = null } = {}) {
   const where = [], params = [];
+  if (owner) { params.push(owner); where.push(`created_by = $${params.length}`); }
   if (search) { params.push('%' + search.replace(/[%_\\]/g, '\\$&') + '%'); where.push(`(name ILIKE $${params.length} OR url ILIKE $${params.length})`); }
   if (status) { params.push(status); where.push(`status = $${params.length}`); }
   const { rows } = await q(
@@ -116,4 +126,24 @@ export async function hitRate(key, limit, windowSec) {
 export async function countIntakesThisQuarter() {
   const { rows } = await q(`SELECT count(*)::int AS n FROM assessments WHERE source='convene' AND created_at >= date_trunc('quarter', now())`);
   return rows[0].n;
+}
+
+// ---------- Accounts (self-service signup) ----------
+// Emails are stored lower-case; the unique index stops duplicates even if two signups race.
+export async function createUser({ email, name, passwordHash }) {
+  try {
+    const { rows } = await q(
+      'INSERT INTO users (id, email, name, password_hash) VALUES ($1,$2,$3,$4) RETURNING id, email, name, created_at',
+      [randomUUID(), email, name, passwordHash]
+    );
+    return rows[0];
+  } catch (e) {
+    if (e.code === '23505') return null; // email already registered
+    throw e;
+  }
+}
+
+export async function findUserByEmail(email) {
+  const { rows } = await q('SELECT id, email, name, password_hash FROM users WHERE email=$1', [email]);
+  return rows[0] || null;
 }

@@ -3,6 +3,7 @@ import { getUser } from '@/lib/auth-server';
 import { dbConfigured, listAssessments } from '@/lib/db';
 import { INDUSTRIES, STATUSES, level } from '@/lib/engine';
 import { PACKAGES } from '@/lib/packages';
+import { isAdmin } from '@/lib/access';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Assessments · eclawmerce Simulator', robots: { index: false } };
@@ -15,15 +16,16 @@ export default async function AssessmentsPage({ searchParams }) {
   const search = typeof sp?.q === 'string' ? sp.q.slice(0, 100) : '';
   const status = STATUSES.includes(sp?.status) ? sp.status : '';
   const user = await getUser();
+  const admin = isAdmin(user);
   let list = [], error = '';
   if (dbConfigured()) {
-    try { list = await listAssessments({ search, status }); } catch (e) { error = 'Could not reach the database: ' + (e.code || e.message); }
+    try { list = await listAssessments({ search, status, owner: admin ? null : user }); } catch (e) { error = 'Could not reach the database: ' + (e.code || e.message); }
   }
   return (
     <>
-      <TopBar title="Assessments" user={user} />
+      <TopBar title="Assessments" user={user} admin={admin} />
       <main className="list">
-        <div className="mhead"><div className="mtitle"><p className="eyebrow"><i />Pipeline</p><h1>Assessments</h1></div><a className="btn go" href="/">New analysis <span aria-hidden="true">→</span></a></div>
+        <div className="mhead"><div className="mtitle"><p className="eyebrow"><i />{admin ? 'All assessments' : 'Saved by you'}</p><h1>{admin ? 'Assessments' : 'Your assessments'}</h1></div><a className="btn go" href="/">New analysis <span aria-hidden="true">→</span></a></div>
         {!dbConfigured() ? (
           <p>No database is set up. Add <code>DATABASE_URL</code> (your Neon connection string) to the environment, then restart.</p>
         ) : (

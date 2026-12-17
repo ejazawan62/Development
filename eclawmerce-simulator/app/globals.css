@@ -282,6 +282,8 @@ td.n, th.n { text-align: right; white-space: nowrap; font-variant-numeric: tabul
 .login > p.muted { text-align: center; margin: 6px 0 8px; }
 .login .acts .go { width: 100%; }
 .login .status { color: #b45309; }
+.login .switch { text-align: center; margin: 14px 0 0; padding-top: 14px; border-top: 1px solid var(--line); font-size: 14px; color: var(--mut); }
+.login .switch a { font-weight: 600; }
 
 /* ---------- Guides (/connect, /privacy-assessment) ---------- */
 .guide { width: min(820px, calc(100% - 32px)); margin: 28px auto 64px; padding: clamp(22px, 4vw, 44px); }
