@@ -36,6 +36,19 @@ Locally, `npm run dev` works without any of this (no login, browser-only saving)
 
 Claude analysis is limited to 20 per user per hour (change with `ANALYZE_LIMIT_PER_HOUR`), and login attempts to 10 per 15 minutes.
 
+## Convene offer pages (public)
+
+- `/convene`: the landing page for Convene members, with the $10,000 assessment, how it works, spots left this quarter, terms, FAQ and the Stage 1 intake form. A submitted intake is scored with the built-in rules (Claude is never used for public visitors), saved as a **Draft** assessment marked "Convene", and the member sees their readiness score, top 3 automations and a link to book the review call (calendly.com/eclawmerce).
+- `/privacy-assessment`: the plain-language data-handling note.
+- **Spots left** = `ASSESSMENT_CAP` (default 10) minus Convene intakes since the start of the current quarter. Assessments you create yourself in the simulator do not use up spots. Once the spots are gone, new intakes are still saved but marked "waitlist".
+- Intakes are limited to 5 an hour per connection, and a hidden field filters out simple spam bots.
+
+**Email alerts (Resend).** Each new intake emails `NOTIFY_EMAIL` (default awan@eclawmerce.com) with the business, contact, score, top automations and a link to the assessment. Replying goes straight to the member.
+1. Create an account at https://resend.com and an API key. Put it in `RESEND_API_KEY`.
+2. In Resend, add and verify the domain eclawmerce.com (it gives you DNS records to add), then set `EMAIL_FROM`, for example `eclawmerce Simulator <simulator@eclawmerce.com>`.
+   Until the domain is verified you can leave `EMAIL_FROM` empty: Resend's test sender then works, but only delivers to the email address your Resend account was created with.
+If the email fails, the intake is still saved; check `/assessments`.
+
 ## Run it on your computer
 
 1. Install **Node.js 20 or newer** from https://nodejs.org (LTS).
@@ -67,7 +80,7 @@ For a production build on your machine, run `npm run build` and then `npm start`
    git push -u origin main
    ```
 2. Go to https://vercel.com/new, import the repo, and keep the defaults (Next.js is detected automatically).
-3. Under **Environment Variables**, add `ANTHROPIC_API_KEY`, `DATABASE_URL`, `ADMIN_EMAIL` and `ADMIN_PASSWORD_HASH` (and optionally `ANTHROPIC_MODEL`, `SESSION_SECRET`, `ANALYZE_LIMIT_PER_HOUR`). Tip: Vercel's Neon integration can fill in `DATABASE_URL` for you.
+3. Under **Environment Variables**, add `ANTHROPIC_API_KEY`, `DATABASE_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH`, `RESEND_API_KEY` and `EMAIL_FROM` (and optionally `NOTIFY_EMAIL`, `ASSESSMENT_CAP`, `ANTHROPIC_MODEL`, `SESSION_SECRET`, `ANALYZE_LIMIT_PER_HOUR`). Tip: Vercel's Neon integration can fill in `DATABASE_URL` for you.
 4. Click **Deploy**. You'll get a `*.vercel.app` link, and you can attach your own domain (for example `simulator.eclawmerce.com`) under **Settings → Domains**.
 
 Every push to `main` redeploys automatically.
@@ -84,6 +97,9 @@ app/
   login/page.js        login form (internal pages)
   assessments/         saved assessments: list with search and status filter; [id] opens one in the simulator
   r/[token]/page.js    read-only client report link (no login)
+  convene/page.js      public Convene landing page with the Stage 1 intake (components/ConveneIntake.jsx)
+  privacy-assessment/  public data-handling note
+  api/intake/          public intake: score, save as Draft, email via Resend
   api/assessments/     save and update assessments
   api/auth/            log in / log out (httpOnly session cookie)
 middleware.js          sends logged-out visitors of internal pages to /login
@@ -99,12 +115,14 @@ lib/
   db.js                Neon / Postgres: assessments table, queries, rate-limit events
   session.js           signed login cookie; password.js: scrypt password hashing
   ratelimit.js         per-user limits (database, or memory without one)
+  email.js             new-intake email through Resend; intake.js: validates public intakes
 scripts/
   hash-password.mjs    npm run hash-password -- "password" → ADMIN_PASSWORD_HASH
 ```
 
 ## Customising
 
+- **Convene steps, time needed and spot count**: `CONVENE` and `ASSESSMENT` in `lib/packages.js`; the live cap is `ASSESSMENT_CAP`.
 - **Package prices, line items and the recommendation rule**: `lib/packages.js` (prices are drafts until agreed with FreshEyes).
 - **FreshEyes logo**: drop `fresheyes-logo.png` into `public/` and rebuild; otherwise the report shows the text "FreshEyes".
 - **Connected apps and volume rules**: `APPS`, `VOLUMES` and the `v` field of `LIB` in `lib/engine.js`.

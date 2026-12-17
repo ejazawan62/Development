@@ -46,7 +46,12 @@ export default async function AssessmentsPage({ searchParams }) {
                 <tbody>
                   {list.map((a) => (
                     <tr key={a.id}>
-                      <td data-l="Business"><a href={`/assessments/${a.id}`}><b>{a.name}</b></a><br /><span className="muted">{a.url}</span></td>
+                      <td data-l="Business">
+                        <a href={`/assessments/${a.id}`}><b>{a.name}</b></a>
+                        {a.source === 'convene' && <> <span className="tag mini">Convene{a.contact?.waitlist ? ' · waitlist' : ''}</span></>}
+                        <br /><span className="muted">{a.url}</span>
+                        {a.contact && <><br /><span className="muted">{a.contact.name} · {a.contact.email}</span></>}
+                      </td>
                       <td data-l="Industry">{INDUSTRIES[a.industry] || a.industry}</td>
                       <td data-l="Readiness" className="n">{a.score ?? '—'}{a.score != null && <span className="muted"> {level(a.score)}</span>}</td>
                       <td data-l="Status"><span className={'tag st-' + a.status.toLowerCase().replace(/\s+/g, '-')}>{a.status}</span></td>

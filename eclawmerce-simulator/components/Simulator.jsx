@@ -7,7 +7,7 @@ import {
 } from '@/lib/engine';
 import {
   PACKAGES, ecMonthly, monthlyAfter, firstMonth, lineItems, recommendPackage, packageRoi,
-  PASS_THROUGH, pilotText, ASSESSMENT, deliverablesTotal, BRAND,
+  PASS_THROUGH, pilotText, ASSESSMENT, deliverablesTotal, BRAND, assessmentTerms,
 } from '@/lib/packages';
 import { Matrix, RoiChart } from './Charts';
 
@@ -204,6 +204,12 @@ export default function Simulator({ partnerLogo = null, initial = null, dbOn = f
             {isSample && <>&nbsp; Sample business (made up). Enter your own and press Analyze.</>}
           </div>
           <h2>{inp.name}</h2>
+          {initial?.contact && (
+            <p className="muted no-print">
+              Convene intake{initial.contact.waitlist ? ' (waiting list)' : ''}: {initial.contact.name} · <a href={'mailto:' + initial.contact.email}>{initial.contact.email}</a>
+              {initial.contact.phone ? ' · ' + initial.contact.phone : ''}
+            </p>
+          )}
           <SaveBar dbOn={dbOn} meta={meta} setMeta={setMeta} rec={rec} payload={{ inputs: inp, result: res, opts }} isSample={isSample} />
           <nav className="tabs">
             {TABS.map(([k, v]) => <a key={k} href={'#' + k} className={tab === k ? 'on' : ''}>{v}</a>)}
@@ -504,7 +510,7 @@ export function Report({ res, inp, r, n, summary, adopt, rec, chosen = null, par
               <tr><td><b>Total</b></td><td /><td className="n"><b>{money(deliverablesTotal())}</b></td></tr>
             </tbody>
           </table>
-          <ul className="muted">{ASSESSMENT.terms.map((x) => <li key={x}>{x}</li>)}</ul>
+          <ul className="muted">{assessmentTerms().map((x) => <li key={x}>{x}</li>)}</ul>
         </section>
         <section className="rs">
           <h3>Risks &amp; assumptions</h3>

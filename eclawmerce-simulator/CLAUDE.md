@@ -8,6 +8,7 @@ Read `docs/BUILD-PLAN.md` before changing anything. It is the full spec: what ex
 - `app/api/analyze/route.js` = server route that calls the Claude Messages API with `ANTHROPIC_API_KEY` (never expose the key to the browser).
 - `components/Simulator.jsx` = form (incl. Stage 2 connected apps) + tabs (Readiness, Priorities, Transformation, ROI, Proposal, Executive report). `lib/packages.js` = packages, prices, recommendation rule, assessment deliverables, brand details. `app/connect/page.js` = member guide. `components/Charts.jsx` = SVG impact/effort matrix and ROI payback chart.
 - Phase 4: Neon Postgres via `DATABASE_URL` using the `pg` driver (`lib/db.js`, tables auto-created). Login = `ADMIN_EMAIL` + `ADMIN_PASSWORD_HASH` (scrypt, `npm run hash-password`), signed httpOnly cookie (`lib/session.js`), enforced in `middleware.js` and again in API routes. Public routes: `/login`, `/connect`, `/r/[token]`, `/api/auth/*`.
+- Phase 5: public `/convene` (+ `components/ConveneIntake.jsx`) and `/privacy-assessment`; `/api/intake` scores with local rules only, saves `source='convene'` Drafts, emails via Resend (`lib/email.js`, `RESEND_API_KEY`). Spots = `ASSESSMENT_CAP` − Convene intakes this quarter.
 - Brand assets: `public/eclawmerce-logo.png` (full logo), `public/eclawmerce-mark.png` (claw mark), `app/icon.png` (favicon).
 
 ## Commands (Windows, run in the project folder)

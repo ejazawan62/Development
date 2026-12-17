@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { APPS } from '@/lib/engine';
-import { ASSESSMENT, BRAND } from '@/lib/packages';
+import { BRAND, assessmentTerms } from '@/lib/packages';
 
 export const metadata = {
   title: 'Connect your apps (read-only) · eclawmerce',
@@ -44,7 +44,7 @@ export default function ConnectPage() {
         </ol>
 
         <h3>How we handle your data</h3>
-        <ul>{ASSESSMENT.terms.map((t) => <li key={t}>{t}</li>)}</ul>
+        <ul>{assessmentTerms().map((t) => <li key={t}>{t}</li>)}</ul>
 
         <p className="muted">
           Questions? {BRAND.email} · {BRAND.site}

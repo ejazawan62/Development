@@ -39,6 +39,8 @@ async function ensureSchema() {
       updated_at timestamptz NOT NULL DEFAULT now()
     );
     CREATE INDEX IF NOT EXISTS assessments_created_idx ON assessments (created_at DESC);
+    ALTER TABLE assessments ADD COLUMN IF NOT EXISTS source text NOT NULL DEFAULT 'internal';
+    ALTER TABLE assessments ADD COLUMN IF NOT EXISTS contact jsonb;
     CREATE TABLE IF NOT EXISTS rate_events (
       key text NOT NULL,
       at timestamptz NOT NULL DEFAULT now()
@@ -50,18 +52,18 @@ async function ensureSchema() {
 const row = (r) =>
   r && {
     id: r.id, token: r.token, name: r.name, url: r.url, industry: r.industry, status: r.status, package: r.package,
-    score: r.score, inputs: r.inputs, result: r.result, opts: r.opts, createdBy: r.created_by,
+    score: r.score, source: r.source || 'internal', contact: r.contact || null, inputs: r.inputs, result: r.result, opts: r.opts, createdBy: r.created_by,
     createdAt: r.created_at?.toISOString?.() ?? r.created_at, updatedAt: r.updated_at?.toISOString?.() ?? r.updated_at,
   };
 
-// a = { inputs, result, opts, status, package, score } (already cleaned)
-export async function createAssessment(a, user) {
+// a = { inputs, result, opts, status, package, score } (already cleaned); extra = { source, contact }
+export async function createAssessment(a, user, { source = 'internal', contact = null } = {}) {
   const id = randomUUID();
   const token = randomBytes(24).toString('base64url'); // 192 bits: unguessable client link
   const { rows } = await q(
-    `INSERT INTO assessments (id, token, name, url, industry, status, package, score, inputs, result, opts, created_by)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *`,
-    [id, token, a.inputs.name, a.inputs.url, a.inputs.ind, a.status, a.package, a.score, a.inputs, a.result, a.opts, user]
+    `INSERT INTO assessments (id, token, name, url, industry, status, package, score, inputs, result, opts, created_by, source, contact)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *`,
+    [id, token, a.inputs.name, a.inputs.url, a.inputs.ind, a.status, a.package, a.score, a.inputs, a.result, a.opts, user, source, contact]
   );
   return row(rows[0]);
 }
@@ -94,7 +96,7 @@ export async function listAssessments({ search = '', status = '' } = {}) {
   if (search) { params.push('%' + search.replace(/[%_\\]/g, '\\$&') + '%'); where.push(`(name ILIKE $${params.length} OR url ILIKE $${params.length})`); }
   if (status) { params.push(status); where.push(`status = $${params.length}`); }
   const { rows } = await q(
-    `SELECT id, token, name, url, industry, status, package, score, created_by, created_at, updated_at, inputs, result, opts
+    `SELECT id, token, name, url, industry, status, package, score, source, contact, created_by, created_at, updated_at, inputs, result, opts
      FROM assessments ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY created_at DESC LIMIT 500`,
     params
   );
@@ -108,4 +110,10 @@ export async function hitRate(key, limit, windowSec) {
   if (rows[0].n >= limit) return false;
   await q('INSERT INTO rate_events (key) VALUES ($1)', [key]);
   return true;
+}
+
+// Convene intakes created since the start of the current calendar quarter.
+export async function countIntakesThisQuarter() {
+  const { rows } = await q(`SELECT count(*)::int AS n FROM assessments WHERE source='convene' AND created_at >= date_trunc('quarter', now())`);
+  return rows[0].n;
 }

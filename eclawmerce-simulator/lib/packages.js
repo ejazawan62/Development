@@ -130,7 +130,7 @@ export const ASSESSMENT = {
     ['Executive report with Good / Better / Best proposal and 90-day plan', 'Both', 2000],
   ],
   terms: [
-    'Free for the first 10 Convene members this quarter.',
+    'Free for the first {cap} Convene members this quarter.',
     'You own the Composio account and can revoke access at any time.',
     'Access is read-only.',
     'Your data is deleted within 30 days unless you become a client.',
@@ -152,3 +152,27 @@ export const BRAND = {
   partnerLogo: '/fresheyes-logo.png', // shown only if public/fresheyes-logo.png exists
   booking: 'https://calendly.com/eclawmerce',
 };
+
+// Convene landing page (Phase 5). Spots = ASSESSMENT_CAP (env, default ASSESSMENT.cap) minus Convene intakes this quarter.
+export const CONVENE = {
+  steps: [
+    ['Tell us about your business', '10 minutes, no logins. You get your readiness score and top automations straight away.'],
+    ['Deep assessment (optional)', 'Connect key apps read-only through your own Composio account so we can map your tools, volumes and workflows.'],
+    ['Review call', '60 minutes with FreshEyes and eclawmerce: your report and Good / Better / Best options.'],
+    ['Pick what fits', 'Choose a package, or nothing at all. There is no obligation.'],
+    ['Start small', 'Good can start through the 30-day Claw HQ pilot.'],
+  ],
+  time: [
+    ['Stage 1 intake', '10 minutes'],
+    ['Stage 2 app connections (optional)', 'about 20 minutes'],
+    ['Review call', '60 minutes'],
+  ],
+};
+
+export const assessmentCap = () => {
+  const n = Number(process.env.ASSESSMENT_CAP);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : ASSESSMENT.cap;
+};
+
+// Terms with the current cap filled in (cap from ASSESSMENT_CAP on the server, else ASSESSMENT.cap).
+export const assessmentTerms = (cap = ASSESSMENT.cap) => ASSESSMENT.terms.map((t) => t.replace('{cap}', String(cap)));
