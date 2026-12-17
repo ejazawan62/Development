@@ -48,7 +48,7 @@ export function TopBar({ title = 'Simulator', user = null, admin = false }) {
 
 // initial = a saved assessment (from the database) to open instead of the browser's last analysis.
 export default function Simulator({ partnerLogo = null, initial = null, dbOn = false, user = null, admin = false }) {
-  const [form, setForm] = useState(() => blankForm(initial?.inputs));
+  const [form, setForm] = useState(() => blankForm(initial?.inputs || {}));
   const [inp, setInp] = useState(() => (initial ? initial.inputs : normalizeInput(SAMPLE)));
   const [res, setRes] = useState(() => (initial ? initial.result : localAnalyze(normalizeInput(SAMPLE))));
   const [isSample, setIsSample] = useState(!initial);
@@ -97,7 +97,7 @@ export default function Simulator({ partnerLogo = null, initial = null, dbOn = f
 
   const apply = (result, p) => { setInp(p); setRes(result); setIsSample(false); setCleared(false); };
 
-  // Empty the form and go back to the sample results (home page only; saved assessments are not touched).
+  // Empty the form and the results (home page only; saved assessments are not touched).
   const clearAll = () => {
     if (!confirm('Clear the form and the current results?\n\nSaved assessments are not affected.')) return;
     const s = normalizeInput(SAMPLE);
@@ -231,12 +231,24 @@ export default function Simulator({ partnerLogo = null, initial = null, dbOn = f
         </aside>
 
         <main>
+          {isSample ? (
+            <div className="empty">
+              <p className="eyebrow"><i />Results</p>
+              <h1>Enter a business to see its results</h1>
+              <p className="lead">Fill in the form on the left, then press <b>Quick estimate</b> or <b>Analyze with Claude</b>. Readiness, hours saved, ROI and a proposal will appear here.</p>
+              <ol>
+                <li><b>Business</b>: website, name, industry and staff.</li>
+                <li><b>How they work</b>: what the business does and where time is lost.</li>
+                <li><b>Already in use</b>: the tools and apps they have today.</li>
+              </ol>
+              <p className="muted">Nothing is saved until you press Save assessment.</p>
+            </div>
+          ) : (<>
           <div className="mhead">
             <div className="mtitle">
               <p className="eyebrow src">
                 <i className={res.by === 'claude' ? 'on' : ''} />
                 {res.by === 'claude' ? 'Analysis by Claude' : 'Quick estimate · built-in rules'}
-                {isSample && <span className="sample">Sample business (made up). Enter your own and press Analyze.</span>}
               </p>
               <h1>{inp.name}</h1>
               <p className="meta">
@@ -268,6 +280,7 @@ export default function Simulator({ partnerLogo = null, initial = null, dbOn = f
             {tab === 'proposal' && <Proposal r={r} rec={rec} chosen={chosen} />}
             {tab === 'report' && <Report res={res} inp={inp} r={r} n={n} summary={summary} adopt={opts.adopt} rec={rec} chosen={chosen} partnerLogo={partnerLogo} when={initial?.updatedAt} />}
           </section>
+          </>)}
         </main>
       </div>
     </>
