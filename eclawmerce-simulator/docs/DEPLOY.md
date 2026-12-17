@@ -23,6 +23,7 @@ In the import screen (or later under **Settings → Environment Variables**), ad
 | `ANTHROPIC_MODEL` | optional | Claude model (default in `.env.example`) |
 | `NOTIFY_EMAIL` | optional, default awan@eclawmerce.com | Who gets intake alerts |
 | `SESSION_SECRET` | optional long random string | Signs login cookies |
+| `LITE_DAILY_LIMIT` | optional, default 500 | Lite Assessment scans per day (all visitors) |
 | `SIGNUP_ENABLED` | optional, default on; `false` closes `/signup` | Self-service accounts |
 | `ANALYZE_LIMIT_PER_HOUR` | optional, default 20 | Claude analyses per user per hour |
 

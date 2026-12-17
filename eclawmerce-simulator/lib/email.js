@@ -58,3 +58,80 @@ export async function sendIntakeEmail(data) {
     return false;
   }
 }
+
+// ---------- Lite Assessment ----------
+async function send({ to, replyTo, subject, text }, what) {
+  if (!emailConfigured()) return false;
+  try {
+    const r = await fetch(process.env.RESEND_API_URL || 'https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        from: process.env.EMAIL_FROM || 'eclawmerce Simulator <onboarding@resend.dev>',
+        to: [to], ...(replyTo ? { reply_to: replyTo } : {}), subject, text,
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!r.ok) console.error(`${what} email not sent: Resend returned ${r.status}`);
+    return r.ok;
+  } catch (err) {
+    console.error(`${what} email not sent: ${err.name}`);
+    return false;
+  }
+}
+
+// To the visitor: the link to their report.
+export function liteReportEmail({ contact, lite, reportUrl }) {
+  const first = oneLine(contact.name, 60).split(' ')[0] || 'there';
+  return {
+    subject: oneLine(`Your AI Lite Assessment: ${lite.name} scored ${lite.score}/100`, 150),
+    text: [
+      `Hi ${first},`,
+      ``,
+      `Thanks for running the eclawmerce AI Lite Assessment on ${oneLine(lite.host)}.`,
+      ``,
+      `AI readiness: ${lite.score}/100 (${level(lite.score)})`,
+      lite.finding ? `Top finding: ${oneLine(lite.finding, 300)}` : '',
+      ``,
+      `Your full report (top automations and how to get Assessment Pro):`,
+      reportUrl,
+      ``,
+      `Questions? Just reply to this email.`,
+      ``,
+      `${BRAND.taglines[0]} ${BRAND.taglines[1]}`,
+      `${BRAND.site}`,
+    ].filter((l) => l !== null).join('\n'),
+  };
+}
+
+// To the team: a new lead.
+export function liteNotifyEmail({ contact, lite, src, adminUrl }) {
+  return {
+    subject: oneLine(`New Lite lead: ${lite.name} (${lite.score}/100)`, 150),
+    text: [
+      `New Lite Assessment lead`,
+      ``,
+      `Business: ${oneLine(lite.name)}`,
+      `Website: ${oneLine(lite.url)}`,
+      `Industry (guessed): ${lite.industry}`,
+      `Source: ${oneLine(src) || 'direct'}`,
+      ``,
+      `Contact: ${oneLine(contact.name)}`,
+      `Email: ${oneLine(contact.email)}`,
+      ``,
+      `Readiness: ${lite.score}/100 (${level(lite.score)}) · playbook checks passed: ${lite.passed} of ${lite.total}`,
+      lite.finding ? `Top finding: ${oneLine(lite.finding, 300)}` : '',
+      ``,
+      adminUrl ? `Open the lead: ${adminUrl}` : '',
+    ].join('\n'),
+  };
+}
+
+// Both never throw and never log personal details. Returns { visitor, team } booleans.
+export async function sendLiteEmails({ contact, lite, src, reportUrl, adminUrl }) {
+  const [visitor, team] = await Promise.all([
+    send({ to: contact.email, replyTo: process.env.NOTIFY_EMAIL || BRAND.email, ...liteReportEmail({ contact, lite, reportUrl }) }, 'Lite report'),
+    send({ to: process.env.NOTIFY_EMAIL || BRAND.email, replyTo: contact.email, ...liteNotifyEmail({ contact, lite, src, adminUrl }) }, 'Lite lead'),
+  ]);
+  return { visitor, team };
+}

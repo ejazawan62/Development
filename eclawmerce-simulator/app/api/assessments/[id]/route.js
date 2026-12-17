@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getUser } from '@/lib/auth-server';
 import { cleanAssessment, readJson } from '@/lib/assessment';
-import { dbConfigured, getAssessment, updateAssessment } from '@/lib/db';
+import { dbConfigured, deleteAssessment, getAssessment, updateAssessment } from '@/lib/db';
 import { canAccess } from '@/lib/access';
 
 export const runtime = 'nodejs';
@@ -33,5 +33,18 @@ export async function PUT(req, { params }) {
     return a ? NextResponse.json({ id: a.id, token: a.token, status: a.status, updatedAt: a.updatedAt }) : NextResponse.json({ error: 'Not found.' }, { status: 404 });
   } catch (err) {
     return NextResponse.json({ error: err.status ? err.message : 'Could not save the assessment.' }, { status: err.status || 500 });
+  }
+}
+
+// Delete an assessment the user owns (the admin can delete any, including Convene and Lite leads).
+export async function DELETE(_req, { params }) {
+  const g = await guard((await params).id);
+  if (g instanceof Response) return g;
+  if (g.bad) return g.bad;
+  try {
+    await deleteAssessment(g.a.id);
+    return NextResponse.json({ ok: true });
+  } catch {
+    return NextResponse.json({ error: 'Could not delete the assessment.' }, { status: 500 });
   }
 }

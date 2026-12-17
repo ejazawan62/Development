@@ -10,6 +10,7 @@ import {
   PASS_THROUGH, pilotText, ASSESSMENT, deliverablesTotal, BRAND, assessmentTerms,
 } from '@/lib/packages';
 import { Gauge, Matrix, RoiChart } from './Charts';
+import DeleteAssessment from './DeleteAssessment';
 
 const STORE = 'eclawmerce-simulator-v1';
 
@@ -51,6 +52,7 @@ export default function Simulator({ partnerLogo = null, initial = null, dbOn = f
   const [inp, setInp] = useState(() => (initial ? initial.inputs : normalizeInput(SAMPLE)));
   const [res, setRes] = useState(() => (initial ? initial.result : localAnalyze(normalizeInput(SAMPLE))));
   const [isSample, setIsSample] = useState(!initial);
+  const [cleared, setCleared] = useState(false); // form emptied with "Clear all"; kept across reloads
   const [opts, setOpts] = useState(() => initial?.opts || { adopt: 70, mult: 1, upside: true });
   const [meta, setMeta] = useState(() => ({
     id: initial?.id || null, token: initial?.token || null, status: initial?.status || 'Draft', pkg: initial?.package || '',
@@ -66,7 +68,7 @@ export default function Simulator({ partnerLogo = null, initial = null, dbOn = f
     try {
       const s = initial ? null : JSON.parse(localStorage.getItem(STORE) || 'null');
       if (s?.res && s?.inp) {
-        setForm(blankForm(s.inp)); setInp(s.inp); setRes(s.res); setIsSample(!!s.isSample);
+        setForm(blankForm(s.cleared ? {} : s.inp)); setInp(s.inp); setRes(s.res); setIsSample(!!s.isSample); setCleared(!!s.cleared);
         if (s.opts) setOpts(s.opts);
       }
     } catch {}
@@ -83,8 +85,8 @@ export default function Simulator({ partnerLogo = null, initial = null, dbOn = f
 
   useEffect(() => {
     if (!loaded.current || initial) return;
-    try { localStorage.setItem(STORE, JSON.stringify({ inp, res, isSample, opts })); } catch {}
-  }, [inp, res, isSample, opts]);
+    try { localStorage.setItem(STORE, JSON.stringify({ inp, res, isSample, opts, cleared })); } catch {}
+  }, [inp, res, isSample, opts, cleared]);
 
   const r = useMemo(() => computeRoi(res, inp, opts), [res, inp, opts]);
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -93,7 +95,18 @@ export default function Simulator({ partnerLogo = null, initial = null, dbOn = f
   const setVol = (k) => (e) => setForm((f) => ({ ...f, vol: { ...f.vol, [k]: e.target.value } }));
   const appCount = APPS.filter((a) => form.apps[a.id]).length;
 
-  const apply = (result, p) => { setInp(p); setRes(result); setIsSample(false); };
+  const apply = (result, p) => { setInp(p); setRes(result); setIsSample(false); setCleared(false); };
+
+  // Empty the form and go back to the sample results (home page only; saved assessments are not touched).
+  const clearAll = () => {
+    if (!confirm('Clear the form and the current results?\n\nSaved assessments are not affected.')) return;
+    const s = normalizeInput(SAMPLE);
+    setForm(blankForm({})); setInp(s); setRes(localAnalyze(s)); setIsSample(true); setCleared(true);
+    setOpts({ adopt: 70, mult: 1, upside: true });
+    setStatus('Cleared. Enter a business and press Analyze.');
+    history.replaceState(null, '', location.pathname + location.search);
+    setTab('readiness');
+  };
 
   const quick = () => { const p = normalizeInput(form); apply(localAnalyze(p), p); setStatus('Quick estimate ready.'); };
 
@@ -131,8 +144,11 @@ export default function Simulator({ partnerLogo = null, initial = null, dbOn = f
         <aside>
           <form className="card formcard" onSubmit={analyze}>
             <div className="fhead">
-              <p className="eyebrow"><i />Business intake</p>
-              <h2>Analyze a business</h2>
+              <div>
+                <p className="eyebrow"><i />Business intake</p>
+                <h2>Analyze a business</h2>
+              </div>
+              {!initial && <button type="button" className="btn-ghost clear" onClick={clearAll}>Clear all</button>}
             </div>
             <fieldset>
               <legend><span>01</span>Business</legend>
@@ -228,7 +244,7 @@ export default function Simulator({ partnerLogo = null, initial = null, dbOn = f
               </p>
               {initial?.contact && (
                 <p className="muted no-print">
-                  Convene intake{initial.contact.waitlist ? ' (waiting list)' : ''}: {initial.contact.name} · <a href={'mailto:' + initial.contact.email}>{initial.contact.email}</a>
+                  {initial.source === 'lite' ? `Lite lead (${initial.contact.src || 'direct'})` : `Convene intake${initial.contact.waitlist ? ' (waiting list)' : ''}`}: {initial.contact.name} · <a href={'mailto:' + initial.contact.email}>{initial.contact.email}</a>
                   {initial.contact.phone ? ' · ' + initial.contact.phone : ''}
                 </p>
               )}
@@ -602,6 +618,7 @@ function SaveBar({ dbOn, meta, setMeta, rec, payload, isSample }) {
         {meta.id ? 'Save changes' : 'Save assessment'}
       </button>
       {link && <button type="button" onClick={copyLink}>Copy client link</button>}
+      {meta.id && <DeleteAssessment id={meta.id} name={payload.inputs.name} after="/assessments" />}
       <span className="status" role="status">{msg}{link && !msg ? <a href={link} target="_blank" rel="noopener noreferrer">Open client view</a> : null}</span>
     </div>
   );

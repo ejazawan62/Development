@@ -54,24 +54,31 @@ async function ensureSchema() {
       created_at timestamptz NOT NULL DEFAULT now()
     );
     CREATE INDEX IF NOT EXISTS assessments_owner_idx ON assessments (created_by, created_at DESC);
+    ALTER TABLE assessments ADD COLUMN IF NOT EXISTS lite jsonb;
+    CREATE TABLE IF NOT EXISTS lite_scans (
+      id text PRIMARY KEY,
+      data jsonb NOT NULL,
+      assessment_id uuid,
+      created_at timestamptz NOT NULL DEFAULT now()
+    );
   `);
 }
 
 const row = (r) =>
   r && {
     id: r.id, token: r.token, name: r.name, url: r.url, industry: r.industry, status: r.status, package: r.package,
-    score: r.score, source: r.source || 'internal', contact: r.contact || null, inputs: r.inputs, result: r.result, opts: r.opts, createdBy: r.created_by,
+    score: r.score, source: r.source || 'internal', contact: r.contact || null, lite: r.lite || null, inputs: r.inputs, result: r.result, opts: r.opts, createdBy: r.created_by,
     createdAt: r.created_at?.toISOString?.() ?? r.created_at, updatedAt: r.updated_at?.toISOString?.() ?? r.updated_at,
   };
 
 // a = { inputs, result, opts, status, package, score } (already cleaned); extra = { source, contact }
-export async function createAssessment(a, user, { source = 'internal', contact = null } = {}) {
+export async function createAssessment(a, user, { source = 'internal', contact = null, lite = null } = {}) {
   const id = randomUUID();
   const token = randomBytes(24).toString('base64url'); // 192 bits: unguessable client link
   const { rows } = await q(
-    `INSERT INTO assessments (id, token, name, url, industry, status, package, score, inputs, result, opts, created_by, source, contact)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *`,
-    [id, token, a.inputs.name, a.inputs.url, a.inputs.ind, a.status, a.package, a.score, a.inputs, a.result, a.opts, user, source, contact]
+    `INSERT INTO assessments (id, token, name, url, industry, status, package, score, inputs, result, opts, created_by, source, contact, lite)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING *`,
+    [id, token, a.inputs.name, a.inputs.url, a.inputs.ind, a.status, a.package, a.score, a.inputs, a.result, a.opts, user, source, contact, lite]
   );
   return row(rows[0]);
 }
@@ -93,6 +100,14 @@ export async function getAssessment(id) {
   return row(rows[0]) || null;
 }
 
+// Permanent: the row goes, and its client link stops working.
+export async function deleteAssessment(id) {
+  if (!isUuid(id)) return false;
+  await q('UPDATE lite_scans SET assessment_id=NULL WHERE assessment_id=$1', [id]);
+  const { rowCount } = await q('DELETE FROM assessments WHERE id=$1', [id]);
+  return rowCount > 0;
+}
+
 export async function getByToken(token) {
   if (!/^[A-Za-z0-9_-]{20,64}$/.test(String(token))) return null;
   const { rows } = await q('SELECT * FROM assessments WHERE token=$1', [token]);
@@ -100,8 +115,9 @@ export async function getByToken(token) {
 }
 
 // owner: when given, only that user's assessments (members); admins pass null to see everything.
-export async function listAssessments({ search = '', status = '', owner = null } = {}) {
+export async function listAssessments({ search = '', status = '', owner = null, source = '' } = {}) {
   const where = [], params = [];
+  if (source) { params.push(source); where.push(`source = $${params.length}`); }
   if (owner) { params.push(owner); where.push(`created_by = $${params.length}`); }
   if (search) { params.push('%' + search.replace(/[%_\\]/g, '\\$&') + '%'); where.push(`(name ILIKE $${params.length} OR url ILIKE $${params.length})`); }
   if (status) { params.push(status); where.push(`status = $${params.length}`); }
@@ -146,4 +162,29 @@ export async function createUser({ email, name, passwordHash }) {
 export async function findUserByEmail(email) {
   const { rows } = await q('SELECT id, email, name, password_hash FROM users WHERE email=$1', [email]);
   return rows[0] || null;
+}
+
+// ---------- Lite Assessment scans ----------
+// A scan is kept until the visitor gives their email (then it becomes an assessment), at most 7 days.
+export async function saveLiteScan(data) {
+  const id = randomBytes(18).toString('base64url');
+  await q(`DELETE FROM lite_scans WHERE created_at < now() - interval '7 days'`);
+  await q('INSERT INTO lite_scans (id, data) VALUES ($1, $2)', [id, data]);
+  return id;
+}
+
+export async function getLiteScan(id) {
+  if (!/^[A-Za-z0-9_-]{20,40}$/.test(String(id))) return null;
+  const { rows } = await q(`SELECT id, data, assessment_id FROM lite_scans WHERE id=$1 AND created_at > now() - interval '7 days'`, [id]);
+  return rows[0] || null;
+}
+
+export async function markLiteScanClaimed(id, assessmentId) {
+  await q('UPDATE lite_scans SET assessment_id=$2 WHERE id=$1', [id, assessmentId]);
+}
+
+// Lite scans started today (all visitors), for the daily safety cap.
+export async function countLiteScansToday() {
+  const { rows } = await q(`SELECT count(*)::int AS n FROM lite_scans WHERE created_at >= date_trunc('day', now())`);
+  return rows[0].n;
 }

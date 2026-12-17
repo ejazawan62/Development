@@ -1,3 +1,4 @@
+import { getUser } from '@/lib/auth-server';
 import SiteHeader from '@/components/SiteHeader';
 import Link from 'next/link';
 import { APPS } from '@/lib/engine';
@@ -8,10 +9,10 @@ export const metadata = {
   description: 'How to create your own Composio account, connect apps read-only for the deep assessment, and revoke access.',
 };
 
-export default function ConnectPage() {
+export default async function ConnectPage() {
   return (
     <>
-      <SiteHeader label="Connect your apps"><a href="/">Back to the simulator</a></SiteHeader>
+      <SiteHeader user={await getUser()} label="Connect your apps"><a href="/">Back to the simulator</a></SiteHeader>
       <main className="card guide">
         <p className="muted">Stage 2 · deep assessment · optional</p>
         <h2>Connect your apps, read-only, in your own account</h2>

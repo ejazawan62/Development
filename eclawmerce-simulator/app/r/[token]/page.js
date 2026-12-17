@@ -1,5 +1,7 @@
 import { notFound } from 'next/navigation';
 import ClientReport from '@/components/ClientReport';
+import LiteReport from '@/components/LiteReport';
+import { assessmentCap } from '@/lib/packages';
 import { dbConfigured, getByToken } from '@/lib/db';
 import { partnerLogo } from '@/lib/partner';
 
@@ -10,10 +12,17 @@ export const metadata = {
   referrer: 'no-referrer',
 };
 
-export default async function ClientReportPage({ params }) {
+export default async function ClientReportPage({ params, searchParams }) {
   if (!dbConfigured()) notFound();
   const a = await getByToken((await params).token);
   if (!a) notFound();
+  if (a.lite) {
+    // Lite Assessment from a website scan. ?sent=1 / ?new=1 come from the funnel right after the email step.
+    const sp = await searchParams;
+    const notice = sp?.sent ? "Your report is ready. We've also emailed you a link to this page."
+      : sp?.new ? 'Your report is ready. Bookmark this page to come back to it.' : '';
+    return <main className="client"><LiteReport lite={a.lite} cap={assessmentCap()} notice={notice} /></main>;
+  }
   // Send only what the report needs, not internal fields such as who created it.
   const data = { inputs: a.inputs, result: a.result, opts: a.opts, package: a.package, updatedAt: a.updatedAt };
   return (

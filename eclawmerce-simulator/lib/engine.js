@@ -387,3 +387,74 @@ export function normalizeOpts(o = {}) {
     upside: o.upside !== false,
   };
 }
+
+// ---------- Lite Assessment (website-only, public funnel) ----------
+// The eclawmerce playbook as website checks. w = weight in the Lite score; pillar groups them on the report.
+// finding = the sentence shown as the top finding when this is the most important check that failed.
+export const PLAYBOOK_PILLARS = [
+  ['reach', 'Customers can reach you instantly'],
+  ['book', 'Customers can book or buy online'],
+  ['follow', 'You follow up automatically'],
+  ['basics', 'Foundations'],
+];
+
+export const PLAYBOOK = [
+  { id: 'form', pillar: 'reach', w: 2, yes: 'Contact form on your site', no: 'No contact form found',
+    finding: 'There is no contact form, so enquiries depend on phone calls and emails during office hours.' },
+  { id: 'phone', pillar: 'reach', w: 1, yes: 'Phone or email is easy to find', no: 'No clickable phone number or email',
+    finding: 'Visitors cannot tap to call or email you, which loses mobile enquiries.' },
+  { id: 'chat', pillar: 'reach', w: 3, yes: 'Chat or instant answers on your site', no: 'No chat or instant answers after hours',
+    finding: "Visitors can't get an answer outside office hours, so some leave before they ever contact you." },
+  { id: 'book', pillar: 'book', w: 3, yes: 'Customers can book or buy online', no: 'No online booking or checkout',
+    finding: "Customers can't book online. Every job starts with a phone call or email during office hours." },
+  { id: 'pay', pillar: 'book', w: 1, yes: 'Takes payments online', no: 'No online payments',
+    finding: 'Payments happen offline, so invoices and payment chasing are done by hand.' },
+  { id: 'crm', pillar: 'follow', w: 3, yes: 'A CRM or lead-capture tool', no: 'No sign of a CRM or lead follow-up',
+    finding: "New enquiries aren't captured in a CRM, so follow-up depends on someone remembering." },
+  { id: 'emailMkt', pillar: 'follow', w: 2, yes: 'Email marketing or newsletter signup', no: 'No email marketing or newsletter signup',
+    finding: 'There is no email list, so past visitors and customers are never followed up.' },
+  { id: 'reviews', pillar: 'follow', w: 1, yes: 'Shows or collects reviews', no: 'No reviews shown or requested',
+    finding: 'Reviews are not shown or requested, so happy customers never help you win new ones.' },
+  { id: 'https', pillar: 'basics', w: 1, yes: 'Secure (https)', no: 'Not secure (no https)',
+    finding: 'The site is not secure (no https), which browsers warn visitors about.' },
+  { id: 'mobile', pillar: 'basics', w: 1, yes: 'Mobile-friendly', no: 'Not set up for mobile',
+    finding: 'The site is not set up for phones, where most visitors arrive.' },
+  { id: 'schema', pillar: 'basics', w: 1, yes: 'Business details marked up for Google', no: 'Business details not marked up for Google',
+    finding: 'Your business details are not marked up for Google, so search and AI assistants understand you less well.' },
+  { id: 'analytics', pillar: 'basics', w: 1, yes: 'Measures visitors (analytics)', no: 'No visitor analytics found',
+    finding: 'Visitors are not measured, so there is no data to see what works.' },
+];
+
+// Lite score 5-95 from the weighted share of playbook checks passed.
+export const LITE_SCORE = { base: 10, span: 85 };
+export function liteScore(signals = {}) {
+  const total = PLAYBOOK.reduce((s, c) => s + c.w, 0);
+  const got = PLAYBOOK.reduce((s, c) => s + (signals[c.id] ? c.w : 0), 0);
+  return Math.round(clamp(LITE_SCORE.base + (LITE_SCORE.span * got) / total, 5, 95));
+}
+export const litePassed = (signals = {}) => PLAYBOOK.filter((c) => signals[c.id]).length;
+// The most important check that failed (first by weight, then playbook order), or null if all passed.
+export const liteTopFinding = (signals = {}) =>
+  [...PLAYBOOK].sort((a, b) => b.w - a.w).find((c) => !signals[c.id]) || null;
+
+// Staff hours are unknown from a website, so Lite shows ranges.
+export const LITE_RANGE = { low: 0.7, high: 1.3 };
+export const hoursRange = (h) => [Math.max(1, Math.floor(h * LITE_RANGE.low)), Math.max(2, Math.ceil(h * LITE_RANGE.high))];
+export const LITE_DEFAULT_STAFF = 8;
+
+// Simulator inputs from a website scan, so the engine picks automations that match what is missing.
+export function liteInputs(scan) {
+  const s = scan.signals || {};
+  const pain = [
+    !s.book && 'booking appointments by phone',
+    !s.chat && 'answering the same questions after hours',
+    !s.crm && 'lead follow-up and data entry',
+    !s.emailMkt && 'nurture past customers',
+    !s.reviews && 'asking for reviews',
+    !s.pay && 'invoice and payment chasing',
+  ].filter(Boolean).join('; ');
+  return normalizeInput({
+    url: scan.url, name: scan.name, ind: scan.ind, emp: LITE_DEFAULT_STAFF, about: scan.about, pain, comfort: 'med',
+    tools: { crm: s.crm, email: s.emailMkt, chat: s.chat, booking: s.book && scan.ind !== 'ecom', ecommerce: s.checkout, helpdesk: s.helpdesk },
+  });
+}

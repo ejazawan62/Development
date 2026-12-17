@@ -1,13 +1,14 @@
+import { getUser } from '@/lib/auth-server';
 import SiteHeader from '@/components/SiteHeader';
 import { BRAND, assessmentCap } from '@/lib/packages';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'How we handle your data · eclawmerce AI assessment' };
 
-export default function PrivacyAssessmentPage() {
+export default async function PrivacyAssessmentPage() {
   return (
     <>
-      <SiteHeader label={`× ${BRAND.partner}`}><a href="/convene">Back to the free assessment</a></SiteHeader>
+      <SiteHeader user={await getUser()} label={`× ${BRAND.partner}`}><a href="/convene">Back to the free assessment</a></SiteHeader>
       <main className="card guide">
         <p className="muted">Free AI assessment for Convene members</p>
         <h2>How we handle your data</h2>

@@ -176,3 +176,21 @@ export const assessmentCap = () => {
 
 // Terms with the current cap filled in (cap from ASSESSMENT_CAP on the server, else ASSESSMENT.cap).
 export const assessmentTerms = (cap = ASSESSMENT.cap) => ASSESSMENT.terms.map((t) => t.replace('{cap}', String(cap)));
+
+// Lite Assessment (public, website-only) and the upgrade path to Assessment Pro.
+export const LITE = {
+  name: 'Lite Assessment',
+  pro: 'Assessment Pro',
+  seconds: 20, // shown as "about 20 seconds"
+  minScanMs: 12000, // the scanning screen shows for at least this long
+  compare: [
+    ['Website checks and readiness score', true, true],
+    ['Top automations', '3', 'All, ranked'],
+    ['Your real hours, costs and ROI', false, true],
+    ['Map of your apps, data and workflows (read-only)', false, true],
+    ['Good / Better / Best proposal and 90-day plan', false, true],
+    ['60-minute strategy session', false, true],
+  ],
+  // ?src= values with a friendly label in the admin list; anything else is shown as given.
+  sources: { book: 'Book QR code', site: 'Website', linkedin: 'LinkedIn', convene: 'Convene', email: 'Email' },
+};

@@ -1,7 +1,7 @@
 // Clean a public Convene intake (untrusted).
 import { normalizeInput } from './engine';
 
-const EMAIL = /^[^\s@<>()",;:]{1,64}@[^\s@<>()",;:]{1,190}\.[a-z]{2,}$/i;
+export const EMAIL = /^[^\s@<>()",;:]{1,64}@[^\s@<>()",;:]{1,190}\.[a-z]{2,}$/i;
 
 export function cleanIntake(body = {}) {
   const contact = {

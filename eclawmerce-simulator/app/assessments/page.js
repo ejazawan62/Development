@@ -4,6 +4,10 @@ import { dbConfigured, listAssessments } from '@/lib/db';
 import { INDUSTRIES, STATUSES, level } from '@/lib/engine';
 import { PACKAGES } from '@/lib/packages';
 import { isAdmin } from '@/lib/access';
+import { srcLabel } from '@/lib/lite';
+import DeleteAssessment from '@/components/DeleteAssessment';
+
+const SOURCES = [['lite', 'Lite (website)'], ['convene', 'Convene'], ['internal', 'Internal']];
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Assessments · eclawmerce Simulator', robots: { index: false } };
@@ -15,11 +19,12 @@ export default async function AssessmentsPage({ searchParams }) {
   const sp = await searchParams;
   const search = typeof sp?.q === 'string' ? sp.q.slice(0, 100) : '';
   const status = STATUSES.includes(sp?.status) ? sp.status : '';
+  const source = SOURCES.some(([k]) => k === sp?.source) ? sp.source : '';
   const user = await getUser();
   const admin = isAdmin(user);
   let list = [], error = '';
   if (dbConfigured()) {
-    try { list = await listAssessments({ search, status, owner: admin ? null : user }); } catch (e) { error = 'Could not reach the database: ' + (e.code || e.message); }
+    try { list = await listAssessments({ search, status, source: admin ? source : '', owner: admin ? null : user }); } catch (e) { error = 'Could not reach the database: ' + (e.code || e.message); }
   }
   return (
     <>
@@ -38,19 +43,28 @@ export default async function AssessmentsPage({ searchParams }) {
                   {STATUSES.map((s) => <option key={s}>{s}</option>)}
                 </select>
               </label>
+              {admin && (
+                <label htmlFor="source">Source
+                  <select id="source" name="source" defaultValue={source}>
+                    <option value="">All</option>
+                    {SOURCES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                  </select>
+                </label>
+              )}
               <button type="submit">Filter</button>
             </form>
             {error && <p className="status">{error}</p>}
-            <p className="muted">{list.length} {list.length === 1 ? 'assessment' : 'assessments'}{search || status ? ' match' : ''}</p>
+            <p className="muted">{list.length} {list.length === 1 ? 'assessment' : 'assessments'}{search || status || source ? ' match' : ''}</p>
             {list.length > 0 && (
               <div className="card"><table className="stack">
-                <thead><tr><th>Business</th><th>Industry</th><th className="n">Readiness</th><th>Status</th><th>Package</th><th>Created</th><th>Client link</th></tr></thead>
+                <thead><tr><th>Business</th><th>Industry</th><th className="n">Readiness</th><th>Status</th><th>Package</th><th>Created</th><th>Client link</th><th><span className="sr">Delete</span></th></tr></thead>
                 <tbody>
                   {list.map((a) => (
                     <tr key={a.id}>
                       <td data-l="Business">
                         <a href={`/assessments/${a.id}`}><b>{a.name}</b></a>
                         {a.source === 'convene' && <> <span className="tag mini">Convene{a.contact?.waitlist ? ' · waitlist' : ''}</span></>}
+                        {a.source === 'lite' && <> <span className="tag mini lite">Lite · {srcLabel(a.contact?.src)}</span></>}
                         <br /><span className="muted">{a.url}</span>
                         {a.contact && <><br /><span className="muted">{a.contact.name} · {a.contact.email}</span></>}
                       </td>
@@ -60,6 +74,7 @@ export default async function AssessmentsPage({ searchParams }) {
                       <td data-l="Package">{pkgName(a.package)}</td>
                       <td data-l="Created">{fmt(a.createdAt)}</td>
                       <td data-l="Client link"><a href={`/r/${a.token}`} target="_blank" rel="noopener noreferrer">Open</a></td>
+                      <td data-l=""><DeleteAssessment id={a.id} name={a.name} /></td>
                     </tr>
                   ))}
                 </tbody>

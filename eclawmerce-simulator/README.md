@@ -31,6 +31,10 @@ The simulator and `/assessments` are internal and need a login. The member guide
 
 Locally, `npm run dev` works without any of this (no login, browser-only saving). `npm start` and the live site stay locked until `ADMIN_EMAIL` and `ADMIN_PASSWORD` (or `ADMIN_PASSWORD_HASH`) are set.
 
+**Lite Assessment (`/lite`, public, no login).** A visitor enters their website; the server reads the homepage and up to 3 key pages (contact, booking, services), checks them against the 12-point eclawmerce playbook (`PLAYBOOK` in `lib/engine.js`) and shows a score plus the top finding. The rest is blurred until they give their name and email; then it is saved as a lead (source `lite`, tagged in Assessments with where it came from, e.g. `/lite?src=book` for the book's QR code), they see their full report at their client link, and Resend emails them the link and notifies you. Scans: 10 per connection per hour, `LITE_DAILY_LIMIT` per day overall. The scanner only reads public websites (no internal or private addresses, 8 s and 1.5 MB per page).
+
+**Deleting and clearing.** Each saved assessment has a Delete button (in the list and on its page; the client link stops working). On the home page, **Clear all** empties the form and current results; saved assessments are not touched.
+
 **Accounts.** Anyone can create their own account at `/signup` (name, email, password; stored hashed in the database, so you never add users yourself). Each person sees only the assessments they saved; the `ADMIN_EMAIL` account sees everything, including Convene intakes. Signups are limited to 5 per connection per hour; set `SIGNUP_ENABLED=false` to close them.
 
 Claude analysis is limited to 20 per user per hour (change with `ANALYZE_LIMIT_PER_HOUR`), and login attempts to 10 per 15 minutes.

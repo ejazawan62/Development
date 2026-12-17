@@ -1,3 +1,4 @@
+import { getUser } from '@/lib/auth-server';
 import SiteHeader from '@/components/SiteHeader';
 import ConveneIntake from '@/components/ConveneIntake';
 import { countIntakesThisQuarter, dbConfigured } from '@/lib/db';
@@ -31,7 +32,7 @@ export default async function ConvenePage() {
   ];
   return (
     <>
-      <SiteHeader label={`× ${BRAND.partner}`}>
+      <SiteHeader user={await getUser()} label={`× ${BRAND.partner}`}>
         <a href="#what">What you get</a>
         <a href="#how">How it works</a>
         <a href="#faq">Questions</a>
