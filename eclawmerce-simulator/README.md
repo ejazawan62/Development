@@ -72,6 +72,8 @@ For a production build on your machine, run `npm run build` and then `npm start`
 
 ## Put it live (Vercel, free tier)
 
+The full step-by-step checklist, with every environment variable, the DNS record for simulator.eclawmerce.com and a smoke test, is in [docs/DEPLOY.md](docs/DEPLOY.md).
+
 1. Push the folder to a new **private** GitHub repo:
    ```bash
    git init && git add . && git commit -m "Eclawmerce Simulator"
