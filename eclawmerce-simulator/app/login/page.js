@@ -7,6 +7,7 @@ const MSG = {
   bad: 'That email and password do not match.',
   wait: 'Too many attempts. Wait 15 minutes and try again.',
   setup: 'Login is not set up yet.',
+  hash: 'Login is set up wrongly: the ADMIN_PASSWORD_HASH value in Vercel is incomplete or damaged. Make a new one, paste it again and redeploy.',
 };
 
 export default async function LoginPage({ searchParams }) {

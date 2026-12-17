@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { COOKIE, SESSION_HOURS, authConfigured, signSession } from '@/lib/session';
-import { cleanEnv, sameText, verifyPassword } from '@/lib/password';
+import { cleanEnv, hashLooksValid, sameText, verifyPassword } from '@/lib/password';
 import { allow } from '@/lib/ratelimit';
 
 export const runtime = 'nodejs';
@@ -17,6 +17,8 @@ export async function POST(req) {
   if (!authConfigured()) return back('setup');
   const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown';
   if (!(await allow('login:' + ip, 10, 15 * 60))) return back('wait');
+
+  if (!hashLooksValid(process.env.ADMIN_PASSWORD_HASH)) return back('hash');
 
   const email = String(form.get('email') || '').slice(0, 200);
   const password = String(form.get('password') || '').slice(0, 200);
