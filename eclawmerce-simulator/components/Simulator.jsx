@@ -32,6 +32,7 @@ export function TopBar({ title = 'Simulator', user = null, admin = false }) {
         {user ? (
           <nav className="topnav no-print" aria-label="Main">
             <a href="/assessments">Assessments</a>
+            <a href="/lite">Lite Assessment</a>
             {admin && <a href="/convene">Convene page</a>}
             {user !== 'local' && (
               <form method="post" action="/api/auth/logout"><button type="submit" className="btn-ghost">Log out</button></form>

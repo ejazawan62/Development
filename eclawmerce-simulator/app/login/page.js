@@ -40,6 +40,10 @@ export default async function LoginPage({ searchParams }) {
           </p>
         )}
         {on && signupOpen() && dbConfigured() && <p className="switch">New here? <a href="/signup">Create an account</a></p>}
+        <a className="lite-cta" href="/lite?src=site">
+          <span><b>Free Lite Assessment</b><em>No account needed. Enter your website and get your AI readiness score in about 20 seconds.</em></span>
+          <i aria-hidden="true">→</i>
+        </a>
       </div>
     </main>
   );
