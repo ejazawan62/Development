@@ -1,8 +1,9 @@
 // New-intake notification through Resend (https://resend.com). Server-only. Plain-text email, no HTML.
-// Env: RESEND_API_KEY (required to send), NOTIFY_EMAIL (default awan@eclawmerce.com),
+// Env: RESEND_API_KEY (required to send), NOTIFY_EMAIL (one or more, comma-separated; default awan@eclawmerce.com),
 // EMAIL_FROM (a sender on a domain verified in Resend; default Resend's test sender).
 import { INDUSTRIES, level } from './engine';
 import { BRAND } from './packages';
+import { EMAIL } from './intake';
 
 export const emailConfigured = () => !!process.env.RESEND_API_KEY;
 
@@ -44,7 +45,7 @@ export async function sendIntakeEmail(data) {
       headers: { authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'content-type': 'application/json' },
       body: JSON.stringify({
         from: process.env.EMAIL_FROM || 'eclawmerce Simulator <onboarding@resend.dev>',
-        to: [process.env.NOTIFY_EMAIL || BRAND.email],
+        to: notifyTo(),
         reply_to: data.contact.email,
         subject,
         text,
@@ -59,6 +60,12 @@ export async function sendIntakeEmail(data) {
   }
 }
 
+// Who gets lead alerts: NOTIFY_EMAIL may list several addresses, separated by commas.
+export function notifyTo() {
+  const list = String(process.env.NOTIFY_EMAIL || '').split(/[,;\s]+/).map((e) => e.trim()).filter((e) => EMAIL.test(e));
+  return list.length ? [...new Set(list)].slice(0, 10) : [BRAND.email];
+}
+
 // ---------- Lite Assessment ----------
 async function send({ to, replyTo, subject, text }, what) {
   if (!emailConfigured()) return false;
@@ -68,7 +75,7 @@ async function send({ to, replyTo, subject, text }, what) {
       headers: { authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'content-type': 'application/json' },
       body: JSON.stringify({
         from: process.env.EMAIL_FROM || 'eclawmerce Simulator <onboarding@resend.dev>',
-        to: [to], ...(replyTo ? { reply_to: replyTo } : {}), subject, text,
+        to: Array.isArray(to) ? to : [to], ...(replyTo ? { reply_to: replyTo } : {}), subject, text,
       }),
       signal: AbortSignal.timeout(8000),
     });
@@ -130,8 +137,8 @@ export function liteNotifyEmail({ contact, lite, src, adminUrl }) {
 // Both never throw and never log personal details. Returns { visitor, team } booleans.
 export async function sendLiteEmails({ contact, lite, src, reportUrl, adminUrl }) {
   const [visitor, team] = await Promise.all([
-    send({ to: contact.email, replyTo: process.env.NOTIFY_EMAIL || BRAND.email, ...liteReportEmail({ contact, lite, reportUrl }) }, 'Lite report'),
-    send({ to: process.env.NOTIFY_EMAIL || BRAND.email, replyTo: contact.email, ...liteNotifyEmail({ contact, lite, src, adminUrl }) }, 'Lite lead'),
+    send({ to: contact.email, replyTo: notifyTo()[0], ...liteReportEmail({ contact, lite, reportUrl }) }, 'Lite report'),
+    send({ to: notifyTo(), replyTo: contact.email, ...liteNotifyEmail({ contact, lite, src, adminUrl }) }, 'Lite lead'),
   ]);
   return { visitor, team };
 }

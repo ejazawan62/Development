@@ -21,7 +21,7 @@ In the import screen (or later under **Settings → Environment Variables**), ad
 | `EMAIL_FROM` | e.g. `eclawmerce Simulator <simulator@eclawmerce.com>` (domain verified in Resend) | Intake email alerts |
 | `ASSESSMENT_CAP` | `10` | Convene spots per quarter (optional, default 10) |
 | `ANTHROPIC_MODEL` | optional | Claude model (default in `.env.example`) |
-| `NOTIFY_EMAIL` | optional, default awan@eclawmerce.com | Who gets intake alerts |
+| `NOTIFY_EMAIL` | optional, default awan@eclawmerce.com; several addresses separated by commas | Who gets intake and lead alerts |
 | `SESSION_SECRET` | optional long random string | Signs login cookies |
 | `LITE_DAILY_LIMIT` | optional, default 500 | Lite Assessment scans per day (all visitors) |
 | `SIGNUP_ENABLED` | optional, default on; `false` closes `/signup` | Self-service accounts |
