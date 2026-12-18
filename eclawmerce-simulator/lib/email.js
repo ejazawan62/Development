@@ -1,5 +1,5 @@
 // New-intake notification through Resend (https://resend.com). Server-only. Plain-text email, no HTML.
-// Env: RESEND_API_KEY (required to send), NOTIFY_EMAIL (one or more, comma-separated; default awan@eclawmerce.com),
+// Env: RESEND_API_KEY (required to send), NOTIFY_EMAIL (one or more, comma-separated; default admin@eclawmerce.com),
 // EMAIL_FROM (a sender on a domain verified in Resend; default Resend's test sender).
 import { INDUSTRIES, level } from './engine';
 import { BRAND } from './packages';

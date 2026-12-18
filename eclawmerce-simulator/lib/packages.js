@@ -145,7 +145,7 @@ export const deliverablesTotal = () => ASSESSMENT.deliverables.reduce((s, d) => 
 export const BRAND = {
   name: 'eclawmerce',
   site: 'www.eclawmerce.com',
-  email: 'awan@eclawmerce.com',
+  email: 'admin@eclawmerce.com',
   address: 'Office No 202, Paris Business Center, Soan Gardens, Islamabad',
   taglines: ["Agents don't make money. Managed agents do.", 'Agents do the work. Humans stay accountable.'],
   partner: 'FreshEyes',

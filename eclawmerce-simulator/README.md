@@ -46,7 +46,7 @@ Claude analysis is limited to 20 per user per hour (change with `ANALYZE_LIMIT_P
 - **Spots left** = `ASSESSMENT_CAP` (default 10) minus Convene intakes since the start of the current quarter. Assessments you create yourself in the simulator do not use up spots. Once the spots are gone, new intakes are still saved but marked "waitlist".
 - Intakes are limited to 5 an hour per connection, and a hidden field filters out simple spam bots.
 
-**Email alerts (Resend).** Each new intake emails `NOTIFY_EMAIL` (default awan@eclawmerce.com) with the business, contact, score, top automations and a link to the assessment. Replying goes straight to the member.
+**Email alerts (Resend).** Each new intake emails `NOTIFY_EMAIL` (default admin@eclawmerce.com) with the business, contact, score, top automations and a link to the assessment. Replying goes straight to the member.
 1. Create an account at https://resend.com and an API key. Put it in `RESEND_API_KEY`.
 2. In Resend, add and verify the domain eclawmerce.com (it gives you DNS records to add), then set `EMAIL_FROM`, for example `eclawmerce Simulator <simulator@eclawmerce.com>`.
    Until the domain is verified you can leave `EMAIL_FROM` empty: Resend's test sender then works, but only delivers to the email address your Resend account was created with.

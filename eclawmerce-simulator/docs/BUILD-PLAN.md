@@ -1,6 +1,6 @@
 # eclawmerce Simulator — complete build plan
 
-Owner: AWAN (Ejaz Awan), co-founder of eclawmerce (eclawmerce.com, awan@eclawmerce.com). Partner on this offer: Justin, FreshEyes.
+Owner: AWAN (Ejaz Awan), co-founder of eclawmerce (eclawmerce.com, admin@eclawmerce.com). Partner on this offer: Justin, FreshEyes.
 
 Work through the phases in order. After each phase: run `npm run build`, run the acceptance checklist (section 10), show AWAN what changed, and wait for the go-ahead before the next phase.
 
@@ -88,7 +88,7 @@ Terms: first 10 Convene members this quarter; member owns the Composio account a
 - Colours: ink navy `#121828`, gradient `#5DC1F5 → #2D6BF4` (135deg), accent `#2D6BF4` (dark mode `#5DC1F5`), soft `#EEF4FF`, line `#D9E1EE`, muted `#5A6478`, warning `#F59E0B`. Dark background `#0B1020`.
 - Font: Inter (next/font), headings 800 weight with tight letter-spacing. Rounded inputs/buttons (10px), pill chips/tags, 14px card radius, gradient top bar and primary buttons.
 - Taglines from eclawmerce.com: "Agents don't make money. Managed agents do." / "Agents do the work. Humans stay accountable."
-- Contact: www.eclawmerce.com · awan@eclawmerce.com · Office No 202, Paris Business Center, Soan Gardens, Islamabad.
+- Contact: www.eclawmerce.com · admin@eclawmerce.com · Office No 202, Paris Business Center, Soan Gardens, Islamabad.
 
 ---
 
@@ -125,7 +125,7 @@ Terms: first 10 Convene members this quarter; member owns the Composio account a
 ## 8. Phase 5 — Convene landing page
 1. `/convene`: hero ("Free AI assessment for Convene members — valued at $10,000"), the five deliverables, how it works (the 5 steps), spots left (from `ASSESSMENT_CAP` minus assessments created this quarter), the terms, FAQ (data access, what it costs afterwards, time needed), and a CTA.
 2. CTA: Stage 1 intake form (same fields as the simulator, member-friendly wording) → creates a Draft assessment, shows the member their readiness score and top 3 automations, and offers booking the review call at https://calendly.com/eclawmerce.
-3. Email notification to awan@eclawmerce.com on each new intake (use Resend or similar via env; ask first).
+3. Email notification to admin@eclawmerce.com on each new intake (use Resend or similar via env; ask first).
 4. `/privacy-assessment`: plain-language data-handling note (read-only, member-owned Composio, 30-day deletion, NDA on request, no patient data).
 
 ## 9. Phase 6 — Deploy
