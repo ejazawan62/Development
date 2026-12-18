@@ -15,7 +15,7 @@ export async function POST(req) {
 
   if (!signupOpen()) return back('closed');
   if (!authConfigured() || !dbConfigured()) return back('setup');
-  if (String(form.get('company_site') || '')) return back('error'); // honeypot: only bots fill it in
+  if (String(form.get('ecm_hp') || '')) return back('error'); // honeypot: only bots fill it in
   if (!(await allow('signup:' + clientIp(req), 5, 3600))) return back('wait');
 
   const name = cleanEnv(form.get('name')).replace(/\s+/g, ' ').slice(0, 100);

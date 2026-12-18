@@ -18,7 +18,7 @@ export async function POST(req) {
   if (!(await allow('lite-claim:' + clientIp(req), 10, 3600))) return fail('Too many requests from this connection. Please try again in an hour.', 429);
   let body;
   try { body = await readJson(req); } catch (e) { return fail(e.message, e.status || 400); }
-  if (body.company_site) return fail('Something went wrong. Please try again.', 400); // honeypot
+  if (body.ecm_hp) return fail('Something went wrong. Please try again.', 400); // honeypot
 
   const contact = { name: String(body.name || '').trim().replace(/\s+/g, ' ').slice(0, 120), email: String(body.email || '').trim().slice(0, 200) };
   if (!contact.name) return fail('Please add your name.', 400);

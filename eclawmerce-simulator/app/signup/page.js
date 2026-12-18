@@ -38,8 +38,8 @@ export default async function SignupPage({ searchParams }) {
             <input id="confirm" name="confirm" type="password" autoComplete="new-password" minLength={PASSWORD_MIN} maxLength={200} required />
             <p className="muted">At least {PASSWORD_MIN} characters.</p>
             <div className="hp" aria-hidden="true">
-              <label htmlFor="company_site">Leave this empty</label>
-              <input id="company_site" name="company_site" tabIndex={-1} autoComplete="off" />
+              <label htmlFor="ecm_hp">Leave this empty</label>
+              <input id="ecm_hp" name="ecm_hp" tabIndex={-1} autoComplete="off" data-1p-ignore="true" data-lpignore="true" data-form-type="other" />
             </div>
             <div className="acts"><button type="submit" className="go">Create account <span aria-hidden="true">→</span></button></div>
             <p className="status" role="alert">{MSG[sp?.error] || ''}</p>

@@ -19,7 +19,7 @@ export async function POST(req) {
   let body;
   try { body = await readJson(req); } catch (err) { return NextResponse.json({ error: err.message }, { status: err.status || 400 }); }
   // Honeypot: real people never fill this hidden field.
-  if (body.company_site) return NextResponse.json({ ok: true, score: 0, level: '', top: [] });
+  if (body.ecm_hp) return NextResponse.json({ ok: true, score: 0, level: '', top: [] });
 
   const { contact, inputs, errors } = cleanIntake(body);
   if (errors.length) return NextResponse.json({ error: `Please add ${errors.join(', ')}.` }, { status: 400 });

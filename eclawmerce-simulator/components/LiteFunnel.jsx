@@ -40,7 +40,7 @@ export default function LiteFunnel({ src = '', minScanMs = 12000, seconds = 20, 
   const [err, setErr] = useState('');
   const [step, setStep] = useState(0);
   const [res, setRes] = useState(null);
-  const [f, setF] = useState({ name: '', email: '', consent: false, company_site: '' });
+  const [f, setF] = useState({ name: '', email: '', consent: false, ecm_hp: '' });
   const [busy, setBusy] = useState(false);
   const [claimErr, setClaimErr] = useState('');
   const timer = useRef(null);
@@ -143,8 +143,8 @@ export default function LiteFunnel({ src = '', minScanMs = 12000, seconds = 20, 
                 <label htmlFor="lemail">Email</label>
                 <input id="lemail" type="email" required autoComplete="email" maxLength={200} value={f.email} onChange={set('email')} />
                 <div className="hp" aria-hidden="true">
-                  <label htmlFor="company_site">Leave this empty</label>
-                  <input id="company_site" tabIndex={-1} autoComplete="off" value={f.company_site} onChange={set('company_site')} />
+                  <label htmlFor="ecm_hp">Leave this empty</label>
+                  <input id="ecm_hp" tabIndex={-1} autoComplete="off" data-1p-ignore="true" data-lpignore="true" data-form-type="other" value={f.ecm_hp} onChange={set('ecm_hp')} />
                 </div>
                 <label className="chk"><input type="checkbox" required checked={f.consent} onChange={set('consent')} />
                   <span>Email me my report and occasional tips from eclawmerce. <a href="/privacy-assessment" target="_blank">How we handle your data</a></span>
