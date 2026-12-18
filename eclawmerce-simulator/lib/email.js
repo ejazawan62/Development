@@ -60,7 +60,7 @@ export async function sendIntakeEmail(data) {
   }
 }
 
-// Who gets lead alerts: NOTIFY_EMAIL may list several addresses, separated by commas.
+// Who gets lead alerts (and visitor replies): NOTIFY_EMAIL may list several addresses, separated by commas.
 export function notifyTo() {
   const list = String(process.env.NOTIFY_EMAIL || '').split(/[,;\s]+/).map((e) => e.trim()).filter((e) => EMAIL.test(e));
   return list.length ? [...new Set(list)].slice(0, 10) : [BRAND.email];
@@ -137,7 +137,7 @@ export function liteNotifyEmail({ contact, lite, src, adminUrl }) {
 // Both never throw and never log personal details. Returns { visitor, team } booleans.
 export async function sendLiteEmails({ contact, lite, src, reportUrl, adminUrl }) {
   const [visitor, team] = await Promise.all([
-    send({ to: contact.email, replyTo: notifyTo()[0], ...liteReportEmail({ contact, lite, reportUrl }) }, 'Lite report'),
+    send({ to: contact.email, replyTo: notifyTo(), ...liteReportEmail({ contact, lite, reportUrl }) }, 'Lite report'),
     send({ to: notifyTo(), replyTo: contact.email, ...liteNotifyEmail({ contact, lite, src, adminUrl }) }, 'Lite lead'),
   ]);
   return { visitor, team };
