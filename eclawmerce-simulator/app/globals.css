@@ -288,6 +288,7 @@ td.n, th.n { text-align: right; white-space: nowrap; font-variant-numeric: tabul
 .lite-cta:hover { border-color: var(--red); box-shadow: 0 0 0 4px var(--accent-soft); }
 .lite-cta span { display: grid; gap: 3px; }
 .lite-cta b { font-size: 15px; }
+.lite-cta.first { margin: 4px 0 18px; border-color: var(--red); background: var(--accent-soft); }
 .lite-cta em { font-style: normal; font-size: 13.5px; color: var(--mut); line-height: 1.45; }
 .lite-cta i { font-style: normal; font-size: 18px; color: var(--red); flex: none; margin-left: auto; }
 

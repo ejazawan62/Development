@@ -1,6 +1,7 @@
 import { authConfigured } from '@/lib/session';
 import { dbConfigured } from '@/lib/db';
 import { signupOpen } from '@/lib/access';
+import { cleanSrc } from '@/lib/lite';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Log in · eclawmerce Simulator', robots: { index: false } };
@@ -17,12 +18,21 @@ export default async function LoginPage({ searchParams }) {
   const sp = await searchParams;
   const next = typeof sp?.next === 'string' ? sp.next : '/';
   const on = authConfigured();
+  // ?src=book (the book's QR code) etc. is passed on to the Lite Assessment so the lead keeps its source.
+  const src = cleanSrc(sp?.src);
+  const lite = (
+    <a className={'lite-cta' + (src ? ' first' : '')} href={`/lite?src=${src || 'site'}`}>
+      <span><b>{src === 'book' ? 'Read the book? Start here' : 'Free Lite Assessment'}</b><em>No account needed. Enter your website and get your AI readiness score in about 20 seconds.</em></span>
+      <i aria-hidden="true">→</i>
+    </a>
+  );
   return (
     <main className="login-page">
       <div className="card login">
         <a className="brand" href="/convene" aria-label="eclawmerce home"><img src="/eclawmerce-mark.png" alt="" /><b>eclawmerce</b><span>Simulator</span></a>
         <h1>Welcome back</h1>
         <p className="muted">Log in to run and save your assessments.</p>
+        {src && lite}
         {on ? (
           <form method="post" action="/api/auth/login">
             <input type="hidden" name="next" value={next} />
@@ -40,10 +50,7 @@ export default async function LoginPage({ searchParams }) {
           </p>
         )}
         {on && signupOpen() && dbConfigured() && <p className="switch">New here? <a href="/signup">Create an account</a></p>}
-        <a className="lite-cta" href="/lite?src=site">
-          <span><b>Free Lite Assessment</b><em>No account needed. Enter your website and get your AI readiness score in about 20 seconds.</em></span>
-          <i aria-hidden="true">→</i>
-        </a>
+        {!src && lite}
       </div>
     </main>
   );
