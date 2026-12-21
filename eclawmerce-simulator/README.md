@@ -35,7 +35,7 @@ Locally, `npm run dev` works without any of this (no login, browser-only saving)
 
 **Deleting and clearing.** Each saved assessment has a Delete button (in the list and on its page; the client link stops working). On the home page, **Clear all** empties the form and current results; saved assessments are not touched.
 
-**Accounts.** Anyone can create their own account at `/signup` (name, email, password; stored hashed in the database, so you never add users yourself). Each person sees only the assessments they saved; the `ADMIN_EMAIL` account sees everything, including Convene intakes. Signups are limited to 5 per connection per hour; set `SIGNUP_ENABLED=false` to close them.
+**Accounts.** Anyone can create their own account at `/signup` (name, email, password; stored hashed in the database, so you never add users yourself). Each person sees only the assessments they saved; the `ADMIN_EMAIL` account, and any account listed in `EXTRA_ADMIN_EMAILS`, sees everything, including Convene intakes and Lite leads. Extra admins sign up with their own password first; only then add their email (signup does not verify email addresses, so adding it first would let someone else claim it). Signups are limited to 5 per connection per hour; set `SIGNUP_ENABLED=false` to close them.
 
 Claude analysis is limited to 20 per user per hour (change with `ANALYZE_LIMIT_PER_HOUR`), and login attempts to 10 per 15 minutes.
 

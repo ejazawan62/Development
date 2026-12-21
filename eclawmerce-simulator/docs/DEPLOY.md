@@ -25,6 +25,7 @@ In the import screen (or later under **Settings → Environment Variables**), ad
 | `SESSION_SECRET` | optional long random string | Signs login cookies |
 | `LITE_DAILY_LIMIT` | optional, default 500 | Lite Assessment scans per day (all visitors) |
 | `SIGNUP_ENABLED` | optional, default on; `false` closes `/signup` | Self-service accounts |
+| `EXTRA_ADMIN_EMAILS` | optional, comma-separated; add only after that person has signed up | More admins with full access |
 | `ANALYZE_LIMIT_PER_HOUR` | optional, default 20 | Claude analyses per user per hour |
 
 Tip: under **Storage → Connect Database**, Vercel's Neon integration can create the database and fill in `DATABASE_URL` for you. Tables are created automatically on first use.
