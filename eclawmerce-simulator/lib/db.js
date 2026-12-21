@@ -61,6 +61,19 @@ async function ensureSchema() {
       assessment_id uuid,
       created_at timestamptz NOT NULL DEFAULT now()
     );
+    ALTER TABLE assessments ADD COLUMN IF NOT EXISTS stage text NOT NULL DEFAULT 'new';
+    ALTER TABLE assessments ADD COLUMN IF NOT EXISTS furthest int NOT NULL DEFAULT 0;
+    ALTER TABLE assessments ADD COLUMN IF NOT EXISTS next_step text NOT NULL DEFAULT '';
+    ALTER TABLE assessments ADD COLUMN IF NOT EXISTS activity jsonb NOT NULL DEFAULT '[]';
+    ALTER TABLE assessments ADD COLUMN IF NOT EXISTS views int NOT NULL DEFAULT 0;
+    ALTER TABLE assessments ADD COLUMN IF NOT EXISTS last_viewed_at timestamptz;
+    CREATE INDEX IF NOT EXISTS assessments_source_idx ON assessments (source, created_at DESC);
+    CREATE TABLE IF NOT EXISTS funnel_events (
+      at timestamptz NOT NULL DEFAULT now(),
+      kind text NOT NULL,
+      src text NOT NULL DEFAULT ''
+    );
+    CREATE INDEX IF NOT EXISTS funnel_events_idx ON funnel_events (kind, at);
   `);
 }
 
@@ -69,16 +82,18 @@ const row = (r) =>
     id: r.id, token: r.token, name: r.name, url: r.url, industry: r.industry, status: r.status, package: r.package,
     score: r.score, source: r.source || 'internal', contact: r.contact || null, lite: r.lite || null, inputs: r.inputs, result: r.result, opts: r.opts, createdBy: r.created_by,
     createdAt: r.created_at?.toISOString?.() ?? r.created_at, updatedAt: r.updated_at?.toISOString?.() ?? r.updated_at,
+    stage: r.stage || 'new', furthest: r.furthest || 0, nextStep: r.next_step || '', activity: Array.isArray(r.activity) ? r.activity : [],
+    views: r.views || 0, lastViewedAt: r.last_viewed_at?.toISOString?.() ?? r.last_viewed_at ?? null,
   };
 
 // a = { inputs, result, opts, status, package, score } (already cleaned); extra = { source, contact }
-export async function createAssessment(a, user, { source = 'internal', contact = null, lite = null } = {}) {
+export async function createAssessment(a, user, { source = 'internal', contact = null, lite = null, activity = [] } = {}) {
   const id = randomUUID();
   const token = randomBytes(24).toString('base64url'); // 192 bits: unguessable client link
   const { rows } = await q(
-    `INSERT INTO assessments (id, token, name, url, industry, status, package, score, inputs, result, opts, created_by, source, contact, lite)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING *`,
-    [id, token, a.inputs.name, a.inputs.url, a.inputs.ind, a.status, a.package, a.score, a.inputs, a.result, a.opts, user, source, contact, lite]
+    `INSERT INTO assessments (id, token, name, url, industry, status, package, score, inputs, result, opts, created_by, source, contact, lite, activity)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING *`,
+    [id, token, a.inputs.name, a.inputs.url, a.inputs.ind, a.status, a.package, a.score, a.inputs, a.result, a.opts, user, source, contact, lite, JSON.stringify(activity)]
   );
   return row(rows[0]);
 }
@@ -187,4 +202,89 @@ export async function markLiteScanClaimed(id, assessmentId) {
 export async function countLiteScansToday() {
   const { rows } = await q(`SELECT count(*)::int AS n FROM lite_scans WHERE created_at >= date_trunc('day', now())`);
   return rows[0].n;
+}
+
+// ---------- Leads (admin only: Lite and Convene) ----------
+const LEAD_WHERE = `source IN ('lite','convene')`;
+// The lead's source for counting: Convene intakes are "convene"; Lite leads use their ?src= value.
+const LEAD_SRC = `CASE WHEN source='convene' THEN 'convene' ELSE COALESCE(NULLIF(contact->>'src',''), 'direct') END`;
+const item = (kind, extra = {}) => JSON.stringify([{ at: new Date().toISOString(), kind, ...extra }]);
+
+export async function addActivity(id, kind, extra) {
+  if (!isUuid(id)) return;
+  await q('UPDATE assessments SET activity = activity || $2::jsonb WHERE id=$1', [id, item(kind, extra)]);
+}
+
+export async function getLead(id) {
+  const a = await getAssessment(id);
+  return a && (a.source === 'lite' || a.source === 'convene') ? a : null;
+}
+
+export async function listLeads({ stage = '' } = {}) {
+  const params = [];
+  let where = LEAD_WHERE;
+  if (stage) { params.push(stage); where += ` AND stage = $1`; }
+  const { rows } = await q(
+    `SELECT id, token, name, url, industry, status, package, score, source, contact, created_by, created_at, updated_at,
+            stage, furthest, next_step, views, last_viewed_at, activity, inputs, result, opts
+     FROM assessments WHERE ${where} ORDER BY created_at DESC LIMIT 500`, params);
+  return rows.map(row);
+}
+
+export async function leadStageCounts() {
+  const { rows } = await q(`SELECT stage, count(*)::int AS n FROM assessments WHERE ${LEAD_WHERE} GROUP BY stage`);
+  return Object.fromEntries(rows.map((r) => [r.stage, r.n]));
+}
+
+// step: the stage's position in the pipeline (null for Lost, which is not progress).
+export async function setLeadStage(id, stage, step, by, label) {
+  const { rowCount } = await q(
+    `UPDATE assessments SET stage=$2, furthest=GREATEST(furthest, COALESCE($3::int, furthest)), updated_at=now(),
+            activity = activity || $4::jsonb
+     WHERE id=$1 AND ${LEAD_WHERE} AND stage IS DISTINCT FROM $2`,
+    [id, stage, step, item('stage', { by, text: label })]);
+  return rowCount > 0;
+}
+
+export async function setLeadNextStep(id, text) {
+  await q(`UPDATE assessments SET next_step=$2, updated_at=now() WHERE id=$1 AND ${LEAD_WHERE}`, [id, text]);
+}
+
+export async function addLeadNote(id, text, by) {
+  await q(`UPDATE assessments SET activity = activity || $2::jsonb, updated_at=now() WHERE id=$1 AND ${LEAD_WHERE}`, [id, item('note', { by, text })]);
+}
+
+// A lead opened their report link. Repeat opens within gapMinutes count but are not logged again.
+export async function recordReportView(token, gapMinutes) {
+  await q(
+    `UPDATE assessments SET views = views + 1, last_viewed_at = now(),
+            activity = CASE WHEN last_viewed_at IS NULL OR last_viewed_at < now() - make_interval(mins => $2)
+                            THEN activity || $3::jsonb ELSE activity END
+     WHERE token=$1 AND ${LEAD_WHERE}`,
+    [token, gapMinutes, item('view')]);
+}
+
+export async function logFunnel(kind, src) {
+  await q('INSERT INTO funnel_events (kind, src) VALUES ($1, $2)', [kind, String(src || '').slice(0, 30)]);
+}
+
+// since: a Date or null (all time). Returns per-source rows and totals for the Numbers page.
+export async function funnelNumbers(since, until = null) {
+  const p = [since, until];
+  const range = (col) => `($1::timestamptz IS NULL OR ${col} >= $1) AND ($2::timestamptz IS NULL OR ${col} < $2)`;
+  const scans = await q(`SELECT COALESCE(NULLIF(src,''),'direct') AS src, count(*)::int AS n FROM funnel_events WHERE kind='scan' AND ${range('at')} GROUP BY 1`, p);
+  const leads = await q(
+    `SELECT ${LEAD_SRC} AS src, count(*)::int AS leads,
+            count(*) FILTER (WHERE furthest >= 2)::int AS calls,
+            count(*) FILTER (WHERE furthest >= 3)::int AS pro,
+            count(*) FILTER (WHERE furthest >= 4)::int AS won
+     FROM assessments WHERE ${LEAD_WHERE} AND ${range('created_at')} GROUP BY 1`, p);
+  const by = {};
+  const get = (s) => (by[s] ||= { src: s, scans: 0, leads: 0, calls: 0, pro: 0, won: 0 });
+  for (const r of scans.rows) get(r.src).scans = r.n;
+  for (const r of leads.rows) Object.assign(get(r.src), { leads: r.leads, calls: r.calls, pro: r.pro, won: r.won });
+  const rows = Object.values(by).sort((a, b) => b.leads - a.leads || b.scans - a.scans);
+  const total = rows.reduce((t, r) => { for (const k of ['scans', 'leads', 'calls', 'pro', 'won']) t[k] += r[k]; return t; }, { scans: 0, leads: 0, calls: 0, pro: 0, won: 0 });
+  const first = await q(`SELECT min(at) AS at FROM funnel_events WHERE kind='scan'`);
+  return { rows, total, scansSince: first.rows[0]?.at || null };
 }

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createAssessment, dbConfigured, getAssessment, getLiteScan, markLiteScanClaimed } from '@/lib/db';
+import { addActivity, createAssessment, dbConfigured, getAssessment, getLiteScan, markLiteScanClaimed } from '@/lib/db';
 import { normalizeOpts } from '@/lib/engine';
 import { EMAIL } from '@/lib/intake';
 import { sendLiteEmails } from '@/lib/email';
@@ -36,11 +36,13 @@ export async function POST(req) {
     const a = await createAssessment(
       { inputs, result, opts: normalizeOpts({}), status: 'Draft', package: null, score: lite.score },
       null,
-      { source: 'lite', contact: { ...contact, src: lite.src || '', consent: true }, lite }
+      { source: 'lite', contact: { ...contact, src: lite.src || '', consent: true }, lite,
+        activity: [{ at: lite.scannedAt || new Date().toISOString(), kind: 'scan', text: lite.host || '' }] }
     );
     await markLiteScanClaimed(scan.id, a.id);
     const origin = new URL(req.url).origin;
     const sent = await sendLiteEmails({ contact, lite, src: lite.src, reportUrl: `${origin}/r/${a.token}`, adminUrl: `${origin}/assessments/${a.id}` });
+    await addActivity(a.id, 'email', { text: sent.visitor ? 'sent' : 'not sent' }).catch(() => {});
     return NextResponse.json({ token: a.token, emailed: sent.visitor });
   } catch (e) {
     console.error(`Lite claim failed: ${e.code || e.name}`);

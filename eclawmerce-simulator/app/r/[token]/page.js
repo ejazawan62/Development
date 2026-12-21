@@ -2,7 +2,10 @@ import { notFound } from 'next/navigation';
 import ClientReport from '@/components/ClientReport';
 import LiteReport from '@/components/LiteReport';
 import { assessmentCap } from '@/lib/packages';
-import { dbConfigured, getByToken } from '@/lib/db';
+import { dbConfigured, getByToken, recordReportView } from '@/lib/db';
+import { getUser } from '@/lib/auth-server';
+import { isAdmin } from '@/lib/access';
+import { LEADS } from '@/lib/packages';
 import { partnerLogo } from '@/lib/partner';
 
 export const dynamic = 'force-dynamic';
@@ -16,6 +19,8 @@ export default async function ClientReportPage({ params, searchParams }) {
   if (!dbConfigured()) notFound();
   const a = await getByToken((await params).token);
   if (!a) notFound();
+  // Leads (Lite / Convene): note that they opened their report, for the team's Leads page. Admins' own views don't count.
+  if (a.source !== 'internal' && !isAdmin(await getUser())) await recordReportView(a.token, LEADS.viewGapMinutes).catch(() => {});
   if (a.lite) {
     // Lite Assessment from a website scan. ?sent=1 / ?new=1 come from the funnel right after the email step.
     const sp = await searchParams;

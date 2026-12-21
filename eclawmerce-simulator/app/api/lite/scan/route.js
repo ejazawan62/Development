@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { countLiteScansToday, dbConfigured, saveLiteScan } from '@/lib/db';
+import { countLiteScansToday, dbConfigured, logFunnel, saveLiteScan } from '@/lib/db';
 import { ScanError, scanSite } from '@/lib/lite-scan';
 import { buildLite, cleanSrc, teaser } from '@/lib/lite';
 import { readJson } from '@/lib/assessment';
@@ -39,6 +39,7 @@ export async function POST(req) {
   const data = buildLite(scan, cleanSrc(body.src));
   try {
     const id = await saveLiteScan(data);
+    await logFunnel('scan', data.lite.src).catch(() => {}); // for the Numbers page; never blocks the visitor
     return NextResponse.json(teaser(id, data.lite));
   } catch (e) {
     console.error(`Lite scan not saved: ${e.code || e.name}`);

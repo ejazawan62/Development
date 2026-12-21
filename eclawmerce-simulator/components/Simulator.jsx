@@ -32,6 +32,8 @@ export function TopBar({ title = 'Simulator', user = null, admin = false }) {
         {user ? (
           <nav className="topnav no-print" aria-label="Main">
             <a href="/assessments">Assessments</a>
+            {admin && <a href="/leads">Leads</a>}
+            {admin && <a href="/numbers">Numbers</a>}
             <a href="/lite">Lite Assessment</a>
             {admin && <a href="/convene">Convene page</a>}
             {user !== 'local' && (

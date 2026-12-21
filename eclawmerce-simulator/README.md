@@ -35,6 +35,8 @@ Locally, `npm run dev` works without any of this (no login, browser-only saving)
 
 **Deleting and clearing.** Each saved assessment has a Delete button (in the list and on its page; the client link stops working). On the home page, **Clear all** empties the form and current results; saved assessments are not touched.
 
+**Leads and Numbers (admins only).** `/leads` lists every Lite and Convene lead with its source, score, stage (New, Contacted, Call booked, Assessment Pro, Won, Lost), next step and last activity; change the stage right in the list. Each lead has its own page with the scan summary, an activity history (scan, report email, report opens, stage changes), team notes, and **Open in simulator** to turn it into a full assessment. `/numbers` shows scans → leads → calls → Pro → won for 7 days, 30 days, this quarter or all time, and by source (book QR code, website, LinkedIn, Convene…). Scan counting starts from the first scan after this was released. Everyone who is not an admin gets "not found" on these pages.
+
 **Accounts.** Anyone can create their own account at `/signup` (name, email, password; stored hashed in the database, so you never add users yourself). Each person sees only the assessments they saved; the `ADMIN_EMAIL` account, and any account listed in `EXTRA_ADMIN_EMAILS`, sees everything, including Convene intakes and Lite leads. Extra admins sign up with their own password first; only then add their email (signup does not verify email addresses, so adding it first would let someone else claim it). Signups are limited to 5 per connection per hour; set `SIGNUP_ENABLED=false` to close them.
 
 Claude analysis is limited to 20 per user per hour (change with `ANALYZE_LIMIT_PER_HOUR`), and login attempts to 10 per 15 minutes.

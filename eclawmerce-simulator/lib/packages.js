@@ -194,3 +194,27 @@ export const LITE = {
   // ?src= values with a friendly label in the admin list; anything else is shown as given.
   sources: { book: 'Book QR code', site: 'Website', linkedin: 'LinkedIn', convene: 'Convene', email: 'Email' },
 };
+
+// Leads pipeline (admin only): Lite and Convene leads. "Reached" counts use the furthest stage a lead got to
+// (Lost does not count as progress), so the funnel still shows a lead that went to a call and was then lost.
+export const LEADS = {
+  stages: [
+    { id: 'new', label: 'New', step: 0 },
+    { id: 'contacted', label: 'Contacted', step: 1 },
+    { id: 'call', label: 'Call booked', step: 2 },
+    { id: 'pro', label: 'Assessment Pro', step: 3 },
+    { id: 'won', label: 'Won', step: 4 },
+    { id: 'lost', label: 'Lost', step: null },
+  ],
+  ranges: [
+    { id: '7', label: '7 days', days: 7 },
+    { id: '30', label: '30 days', days: 30 },
+    { id: 'quarter', label: 'This quarter', days: null },
+    { id: 'all', label: 'All time', days: null },
+  ],
+  defaultRange: '30',
+  viewGapMinutes: 30, // a report opened again within this time is not logged as a new view
+  nextStepMax: 200,
+  noteMax: 2000,
+};
+export const stageOf = (id) => LEADS.stages.find((s) => s.id === id) || LEADS.stages[0];
