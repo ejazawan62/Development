@@ -3,8 +3,8 @@ import { LEADS } from './packages';
 import { srcLabel } from './lite';
 
 // Where a lead came from, for display and counting.
-export const leadSrc = (a) => (a.source === 'convene' ? 'convene' : a.contact?.src || 'direct');
-export const leadSrcLabel = (a) => srcLabel(leadSrc(a));
+export const leadSrc = (a) => (a.source === 'convene' ? 'convene' : a.source === 'book' ? 'book-download' : a.contact?.src || 'direct');
+export const leadSrcLabel = (a) => (a.source === 'book' && a.contact?.src ? `${srcLabel(leadSrc(a))} · ${srcLabel(a.contact.src)}` : srcLabel(leadSrc(a)));
 
 const who = (email) => String(email || '').split('@')[0] || 'Team';
 
@@ -13,13 +13,14 @@ export function activityLines(a) {
   const lines = (a.activity || []).filter((x) => x.kind !== 'note').map((x) => {
     switch (x.kind) {
       case 'scan': return { at: x.at, text: `Scanned ${x.text || 'their website'}${a.contact?.src ? ` (from ${leadSrcLabel(a)})` : ''}`, dim: true };
-      case 'email': return { at: x.at, text: x.text === 'sent' ? 'Report email sent' : 'Report email could not be sent' };
-      case 'view': return { at: x.at, text: 'Opened their report' };
+      case 'email': return { at: x.at, text: `${a.source === 'book' ? 'Book' : 'Report'} email ${x.text === 'sent' ? 'sent' : 'could not be sent'}` };
+      case 'view': return { at: x.at, text: a.source === 'book' ? 'Opened the book' : 'Opened their report' };
       case 'stage': return { at: x.at, text: `${who(x.by)} moved it to ${x.text}` };
       default: return null;
     }
   }).filter(Boolean);
-  lines.push({ at: a.createdAt, text: a.source === 'convene' ? `Applied through the Convene page${a.contact?.waitlist ? ' (waiting list)' : ''}` : 'Gave their email and got the full report' });
+  lines.push({ at: a.createdAt, text: a.source === 'convene' ? `Applied through the Convene page${a.contact?.waitlist ? ' (waiting list)' : ''}`
+    : a.source === 'book' ? `Asked for the free book${a.contact?.src ? ` (from ${srcLabel(a.contact.src)})` : ''}` : 'Gave their email and got the full report' });
   return lines.sort((x, y) => new Date(y.at) - new Date(x.at));
 }
 

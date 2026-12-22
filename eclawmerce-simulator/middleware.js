@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import { COOKIE, currentUser } from '@/lib/session';
 
-// Public: login, signup, Lite Assessment, member guide, Convene page + intake, privacy note, read-only client reports, auth endpoints. Everything else needs a login.
-const PUBLIC = [/^\/login$/, /^\/signup$/, /^\/connect$/, /^\/convene$/, /^\/privacy-assessment$/, /^\/r\/[^/]+$/, /^\/api\/auth\//, /^\/api\/intake$/, /^\/lite$/, /^\/api\/lite\/(scan|claim)$/];
+// Public: login, signup, Lite Assessment, free book (/book), member guide, Convene page + intake, privacy note, read-only client reports, auth endpoints. Everything else needs a login.
+const PUBLIC = [/^\/login$/, /^\/signup$/, /^\/connect$/, /^\/convene$/, /^\/privacy-assessment$/, /^\/r\/[^/]+$/, /^\/api\/auth\//, /^\/api\/intake$/, /^\/lite$/, /^\/api\/lite\/(scan|claim)$/, /^\/book$/, /^\/book\/get\/[^/]+$/, /^\/api\/book$/];
 
 export async function middleware(req) {
   const { pathname, search } = req.nextUrl;

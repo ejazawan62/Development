@@ -28,9 +28,12 @@ export default async function LeadsPage({ searchParams }) {
     <>
       <TopBar title="Leads" user={user} admin />
       <main className="list leads">
-        <div className="mhead"><div className="mtitle"><p className="eyebrow"><i />Lite and Convene leads</p><h1>Leads</h1>
+        <div className="mhead"><div className="mtitle"><p className="eyebrow"><i />Lite, Convene and book leads</p><h1>Leads</h1>
           <p className="muted">Every lead in one place, with where it stands and what&apos;s next. Only admins see this page.</p></div>
-          <a className="btn" href="/numbers">Numbers <span aria-hidden="true">→</span></a></div>
+          <div className="lead-acts" style={{ marginTop: 0 }}>
+            <a className="btn" href={`/api/leads/export${stage ? `?stage=${stage}` : ''}`} download>Export CSV</a>
+            <a className="btn" href="/numbers">Numbers <span aria-hidden="true">→</span></a>
+          </div></div>
         {!dbConfigured() ? <p>No database is set up (DATABASE_URL).</p> : (
           <>
             <nav className="stages" aria-label="Filter by stage">

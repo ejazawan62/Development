@@ -259,7 +259,7 @@ export default function Simulator({ partnerLogo = null, initial = null, dbOn = f
               </p>
               {initial?.contact && (
                 <p className="muted no-print">
-                  {initial.source === 'lite' ? `Lite lead (${initial.contact.src || 'direct'})` : `Convene intake${initial.contact.waitlist ? ' (waiting list)' : ''}`}: {initial.contact.name} · <a href={'mailto:' + initial.contact.email}>{initial.contact.email}</a>
+                  {initial.source === 'lite' ? `Lite lead (${initial.contact.src || 'direct'})` : initial.source === 'book' ? 'Book download' : `Convene intake${initial.contact.waitlist ? ' (waiting list)' : ''}`}: {initial.contact.name} · <a href={'mailto:' + initial.contact.email}>{initial.contact.email}</a>
                   {initial.contact.phone ? ' · ' + initial.contact.phone : ''}
                 </p>
               )}

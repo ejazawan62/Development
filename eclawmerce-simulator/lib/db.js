@@ -204,10 +204,10 @@ export async function countLiteScansToday() {
   return rows[0].n;
 }
 
-// ---------- Leads (admin only: Lite and Convene) ----------
-const LEAD_WHERE = `source IN ('lite','convene')`;
+// ---------- Leads (admin only: Lite, Convene and book downloads) ----------
+const LEAD_WHERE = `source IN ('lite','convene','book')`;
 // The lead's source for counting: Convene intakes are "convene"; Lite leads use their ?src= value.
-const LEAD_SRC = `CASE WHEN source='convene' THEN 'convene' ELSE COALESCE(NULLIF(contact->>'src',''), 'direct') END`;
+const LEAD_SRC = `CASE WHEN source='convene' THEN 'convene' WHEN source='book' THEN 'book-download' ELSE COALESCE(NULLIF(contact->>'src',''), 'direct') END`;
 const item = (kind, extra = {}) => JSON.stringify([{ at: new Date().toISOString(), kind, ...extra }]);
 
 export async function addActivity(id, kind, extra) {
@@ -217,7 +217,7 @@ export async function addActivity(id, kind, extra) {
 
 export async function getLead(id) {
   const a = await getAssessment(id);
-  return a && (a.source === 'lite' || a.source === 'convene') ? a : null;
+  return a && ['lite', 'convene', 'book'].includes(a.source) ? a : null;
 }
 
 export async function listLeads({ stage = '' } = {}) {

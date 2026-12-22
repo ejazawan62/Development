@@ -3,13 +3,14 @@ import { TopBar } from '@/components/Simulator';
 import { getUser } from '@/lib/auth-server';
 import { dbConfigured, funnelNumbers } from '@/lib/db';
 import { isAdmin } from '@/lib/access';
-import { LEADS } from '@/lib/packages';
+import { BOOK, LEADS } from '@/lib/packages';
 import { srcLabel } from '@/lib/lite';
 import { pct, rangeBounds } from '@/lib/leads';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Numbers · eclawmerce Simulator', robots: { index: false } };
 
+const NO_SCAN = ['convene', BOOK.src];
 const day = (d) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
 // Admins only. Scans → leads → calls → Assessment Pro → won, overall and by source.
@@ -29,8 +30,10 @@ export default async function NumbersPage({ searchParams }) {
     ['Website scans', t.scans], ['Leads (email given)', t.leads], ['Calls booked', t.calls], ['Assessment Pro', t.pro], ['Won', t.won],
   ];
   const base = t ? Math.max(t.scans, t.leads) : 0; // one scale for all bars; Convene leads don't start with a scan
-  const convene = data?.rows.find((x) => x.src === 'convene')?.leads || 0;
-  const fromScans = t ? t.leads - convene : 0; // Lite leads: the only ones that started with a scan
+  // Convene intakes and book downloads don't start with a website scan; only Lite leads do.
+  const noScan = (data?.rows || []).filter((x) => NO_SCAN.includes(x.src));
+  const fromScans = t ? t.leads - noScan.reduce((n, x) => n + x.leads, 0) : 0;
+  const others = noScan.filter((x) => x.leads).map((x) => `${x.leads} from ${srcLabel(x.src)}`).join(' · ');
   // % shown next to each step: leads vs scans (Lite only), later steps vs all leads
   const share = (label, n) => label === 'Website scans' ? '' : label.startsWith('Leads')
     ? (t.scans ? `${pct(fromScans, t.scans)}% of scans` : '') : (t.leads ? `${pct(n, t.leads)}% of leads` : '');
@@ -52,14 +55,14 @@ export default async function NumbersPage({ searchParams }) {
           <>
             <div className="tiles">
               <div className="card"><span>Website scans</span><b>{t.scans}</b><em className={change > 0 ? 'up' : ''}>{change == null ? r.label.toLowerCase() : `${change > 0 ? '▲' : change < 0 ? '▼' : ''} ${Math.abs(change)}% vs the ${r.days} days before`}</em></div>
-              <div className="card"><span>Leads (email given)</span><b>{t.leads}</b><em>{t.scans ? `${pct(fromScans, t.scans)}% of scans gave an email` : '—'}{convene ? ` · ${convene} from Convene` : ''}</em></div>
+              <div className="card"><span>Leads (email given)</span><b>{t.leads}</b><em>{t.scans ? `${pct(fromScans, t.scans)}% of scans gave an email` : '—'}{others ? ` · ${others}` : ''}</em></div>
               <div className="card"><span>Calls booked</span><b>{t.calls}</b><em>{t.leads ? `${pct(t.calls, t.leads)}% of leads` : '—'}</em></div>
               <div className="card"><span>Won</span><b>{t.won}</b><em>{t.calls ? `${pct(t.won, t.calls)}% of calls` : '—'}</em></div>
             </div>
             <div className="ncols">
               <div className="card">
                 <h2 className="h3">Funnel, {r.label.toLowerCase()}</h2>
-                <p className="hint">Leads as a share of scans (Lite only); later steps as a share of all leads.</p>
+                <p className="hint">Leads as a share of scans (Lite leads only); later steps as a share of all leads.</p>
                 <div className="fn">
                   {steps.map(([label, n]) => {
                     const w = base ? (n / base) * 100 : 0;
@@ -83,7 +86,7 @@ export default async function NumbersPage({ searchParams }) {
                     <tbody>
                       {data.rows.map((x) => (
                         <tr key={x.src}><td>{srcLabel(x.src)}{best && best.src === x.src && <span className="best">BEST</span>}</td>
-                          <td className="n">{x.src === 'convene' ? '—' : x.scans}</td><td className="n">{x.leads}</td><td className="n">{x.calls}</td><td className="n">{x.pro}</td><td className="n">{x.won}</td></tr>
+                          <td className="n">{NO_SCAN.includes(x.src) ? '—' : x.scans}</td><td className="n">{x.leads}</td><td className="n">{x.calls}</td><td className="n">{x.pro}</td><td className="n">{x.won}</td></tr>
                       ))}
                     </tbody>
                   </table>

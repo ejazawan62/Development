@@ -39,7 +39,7 @@ export function StageSelect({ id, stage, name }) {
 }
 
 // Stage, next step and notes on a lead's own page.
-export function LeadEditor({ id, stage, nextStep, notes, email, contactName, reportUrl }) {
+export function LeadEditor({ id, stage, nextStep, notes, email, contactName, reportUrl, linkLabel = 'report link' }) {
   const [st, setSt] = useState(stage);
   const [ns, setNs] = useState(nextStep);
   const [saved, setSaved] = useState(nextStep);
@@ -94,7 +94,7 @@ export function LeadEditor({ id, stage, nextStep, notes, email, contactName, rep
 
       <div className="lead-acts">
         <a className="btn" href={`mailto:${email}`}>Email {contactName.split(' ')[0] || 'them'}</a>
-        <button type="button" onClick={copy}>{copied ? 'Copied' : 'Copy report link'}</button>
+        {reportUrl && <button type="button" onClick={copy}>{copied ? 'Copied' : `Copy ${linkLabel}`}</button>}
       </div>
     </div>
   );

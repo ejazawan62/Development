@@ -2,7 +2,7 @@
 // Env: RESEND_API_KEY (required to send), NOTIFY_EMAIL (one or more, comma-separated; default admin@eclawmerce.com),
 // EMAIL_FROM (a sender on a domain verified in Resend; default Resend's test sender).
 import { INDUSTRIES, level } from './engine';
-import { BRAND } from './packages';
+import { BRAND, LITE } from './packages';
 import { EMAIL } from './intake';
 
 export const emailConfigured = () => !!process.env.RESEND_API_KEY;
@@ -139,6 +139,56 @@ export async function sendLiteEmails({ contact, lite, src, reportUrl, adminUrl }
   const [visitor, team] = await Promise.all([
     send({ to: contact.email, replyTo: notifyTo(), ...liteReportEmail({ contact, lite, reportUrl }) }, 'Lite report'),
     send({ to: notifyTo(), replyTo: contact.email, ...liteNotifyEmail({ contact, lite, src, adminUrl }) }, 'Lite lead'),
+  ]);
+  return { visitor, team };
+}
+
+// ---------- Free book download ----------
+// To the reader: the download link (or, before BOOK_PDF_URL is set, a note that the team will send it), then the Lite Assessment.
+export function bookEmail({ contact, title, bookUrl, liteUrl }) {
+  const first = oneLine(contact.name, 60).split(' ')[0] || 'there';
+  return {
+    subject: oneLine(bookUrl ? `Your free copy of ${title}` : `Thanks for asking for ${title}`, 150),
+    text: [
+      `Hi ${first},`,
+      ``,
+      bookUrl ? `Thanks for downloading ${oneLine(title, 120)}. Here is your copy:` : `Thanks for asking for ${oneLine(title, 120)}. We'll send you your copy shortly.`,
+      bookUrl || null,
+      ``,
+      `Want to see how your own business measures up? Our free Lite Assessment scores your website against the same playbook in about 20 seconds:`,
+      liteUrl,
+      ``,
+      `Questions? Just reply to this email.`,
+      ``,
+      `${BRAND.taglines[0]} ${BRAND.taglines[1]}`,
+      `${BRAND.site}`,
+    ].filter((l) => l !== null).join('\n'),
+  };
+}
+
+// To the team: a new book lead.
+export function bookNotifyEmail({ contact, title, src, sent, adminUrl }) {
+  return {
+    subject: oneLine(`New book download: ${contact.name}${contact.business ? ` (${contact.business})` : ''}`, 150),
+    text: [
+      `New free book download (${oneLine(title, 120)})`,
+      ``,
+      `Name: ${oneLine(contact.name)}`,
+      `Email: ${oneLine(contact.email)}`,
+      `Business: ${oneLine(contact.business) || '—'}`,
+      `Website: ${oneLine(contact.website) || '—'}`,
+      `Came from: ${LITE.sources[src] || oneLine(src) || 'direct'}`,
+      ``,
+      sent ? null : 'BOOK_PDF_URL is not set, so no download link was sent: please email them the book.',
+      adminUrl ? `Open the lead: ${adminUrl}` : null,
+    ].filter((l) => l !== null).join('\n'),
+  };
+}
+
+export async function sendBookEmails({ contact, title, bookUrl, liteUrl, src, adminUrl }) {
+  const [visitor, team] = await Promise.all([
+    send({ to: contact.email, replyTo: notifyTo(), ...bookEmail({ contact, title, bookUrl, liteUrl }) }, 'Book'),
+    send({ to: notifyTo(), replyTo: contact.email, ...bookNotifyEmail({ contact, title, src, sent: !!bookUrl, adminUrl }) }, 'Book lead'),
   ]);
   return { visitor, team };
 }

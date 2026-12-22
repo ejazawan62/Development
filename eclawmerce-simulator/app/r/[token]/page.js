@@ -18,7 +18,7 @@ export const metadata = {
 export default async function ClientReportPage({ params, searchParams }) {
   if (!dbConfigured()) notFound();
   const a = await getByToken((await params).token);
-  if (!a) notFound();
+  if (!a || a.source === 'book') notFound(); // book leads have a download link (/book/get), not a report
   // Leads (Lite / Convene): note that they opened their report, for the team's Leads page. Admins' own views don't count.
   if (a.source !== 'internal' && !isAdmin(await getUser())) await recordReportView(a.token, LEADS.viewGapMinutes).catch(() => {});
   if (a.lite) {

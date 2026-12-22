@@ -18,6 +18,7 @@ export default async function PrivacyAssessmentPage() {
         <ul>
           <li><b>Stage 1 (the form):</b> your name, work email, optional phone number, and what you tell us about your business.</li>
           <li><b>Free Lite Assessment:</b> the website address you scan, your name and email, and when you open your report link, so we know it reached you.</li>
+          <li><b>Free book:</b> your name and email, the business name and website if you give them, and when you open your download link.</li>
           <li><b>Stage 2 (optional):</b> if you choose to connect apps, we look at which tools you use, rough volumes (such as emails or invoices per month) and how work moves between them.</li>
         </ul>
 

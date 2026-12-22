@@ -192,7 +192,7 @@ export const LITE = {
     ['60-minute strategy session', false, true],
   ],
   // ?src= values with a friendly label in the admin list; anything else is shown as given.
-  sources: { book: 'Book QR code', site: 'Website', linkedin: 'LinkedIn', convene: 'Convene', email: 'Email' },
+  sources: { book: 'Book QR code', site: 'Website', linkedin: 'LinkedIn', convene: 'Convene', email: 'Email', 'book-download': 'Book download' },
 };
 
 // Leads pipeline (admin only): Lite and Convene leads. "Reached" counts use the furthest stage a lead got to
@@ -218,3 +218,21 @@ export const LEADS = {
   noteMax: 2000,
 };
 export const stageOf = (id) => LEADS.stages.find((s) => s.id === id) || LEADS.stages[0];
+
+// Free book download (/book). The visitor gives name + email and gets the PDF; they become a lead marked "Book download".
+// BOOK_PDF_URL (env): where the PDF lives, e.g. /book.pdf (a file in public/) or a full https:// link.
+// Until it is set, the page still collects the request and the team sends the book by hand.
+// BOOK_TITLE (env): the book's title, shown on the page and in the email.
+export const BOOK = {
+  src: 'book-download', // the lead source used on the Leads and Numbers pages
+  points: [
+    'The playbook we use to score businesses on AI readiness',
+    'Which jobs to hand to AI agents first, and which to keep',
+    'How to keep humans accountable while agents do the work',
+  ],
+};
+export const bookTitle = () => String(process.env.BOOK_TITLE || '').trim().slice(0, 120) || 'The eclawmerce book';
+export const bookPdf = () => {
+  const u = String(process.env.BOOK_PDF_URL || '').trim();
+  return /^https:\/\/[^\s]+$/i.test(u) || /^\/[A-Za-z0-9._\/-]+$/.test(u) ? u : '';
+};

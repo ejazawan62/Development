@@ -7,7 +7,7 @@ import { isAdmin } from '@/lib/access';
 import { srcLabel } from '@/lib/lite';
 import DeleteAssessment from '@/components/DeleteAssessment';
 
-const SOURCES = [['lite', 'Lite (website)'], ['convene', 'Convene'], ['internal', 'Internal']];
+const SOURCES = [['lite', 'Lite (website)'], ['convene', 'Convene'], ['book', 'Book download'], ['internal', 'Internal']];
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Assessments · eclawmerce Simulator', robots: { index: false } };
@@ -30,7 +30,7 @@ export default async function AssessmentsPage({ searchParams }) {
     <>
       <TopBar title="Assessments" user={user} admin={admin} />
       <main className="list">
-        <div className="mhead"><div className="mtitle"><p className="eyebrow"><i />{admin ? 'All assessments' : 'Saved by you'}</p><h1>{admin ? 'Assessments' : 'Your assessments'}</h1></div><a className="btn go" href="/">New analysis <span aria-hidden="true">→</span></a></div>
+        <div className="mhead"><div className="mtitle"><p className="eyebrow"><i />{admin ? 'All assessments' : 'Saved by you'}</p><h1>{admin ? 'Assessments' : 'Your assessments'}</h1></div><div className="lead-acts" style={{ marginTop: 0 }}>{admin && <a className="btn" href="/api/assessments/export" download>Export CSV</a>}<a className="btn go" href="/">New analysis <span aria-hidden="true">→</span></a></div></div>
         {!dbConfigured() ? (
           <p>No database is set up. Add <code>DATABASE_URL</code> (your Neon connection string) to the environment, then restart.</p>
         ) : (
@@ -65,6 +65,7 @@ export default async function AssessmentsPage({ searchParams }) {
                         <a href={`/assessments/${a.id}`}><b>{a.name}</b></a>
                         {a.source === 'convene' && <> <span className="tag mini">Convene{a.contact?.waitlist ? ' · waitlist' : ''}</span></>}
                         {a.source === 'lite' && <> <span className="tag mini lite">Lite · {srcLabel(a.contact?.src)}</span></>}
+                        {a.source === 'book' && <> <span className="tag mini lite">Book download</span></>}
                         <br /><span className="muted">{a.url}</span>
                         {a.contact && <><br /><span className="muted">{a.contact.name} · {a.contact.email}</span></>}
                       </td>
