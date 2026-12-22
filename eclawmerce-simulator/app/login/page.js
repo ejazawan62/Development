@@ -29,7 +29,7 @@ export default async function LoginPage({ searchParams }) {
   return (
     <main className="login-page">
       <div className="card login">
-        <a className="brand" href="/convene" aria-label="eclawmerce home"><img src="/eclawmerce-mark.png" alt="" /><b>eclawmerce</b><span>Simulator</span></a>
+        <a className="brand" href="/" aria-label="eclawmerce home"><img src="/eclawmerce-mark.png" alt="" /><b>eclawmerce</b><span>Simulator</span></a>
         <h1>Welcome back</h1>
         <p className="muted">Log in to run and save your assessments.</p>
         {src && lite}

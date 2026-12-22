@@ -611,3 +611,16 @@ select.stsel { width: auto; min-height: 34px; padding: 4px 30px 4px 10px; font-s
 .booknext { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); display: grid; gap: 6px; justify-items: start; }
 .booknext p { margin: 0 0 6px; }
 @media (max-width: 900px) { .bookhero { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Start page "/" for visitors ---------- */
+.start .hero h1 { max-width: 18ch; }
+.startgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding-bottom: clamp(56px, 8vw, 96px) !important; }
+.startcard { display: flex; flex-direction: column; gap: 10px; padding: 26px; color: var(--ink) !important; text-decoration: none; transition: transform .15s, box-shadow .15s; }
+.startcard:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+.startcard h2 { font-size: 22px; letter-spacing: -.02em; margin: 0; }
+.startcard p { color: var(--mut); margin: 0; flex: 1; }
+.startcard .btn { align-self: flex-start; margin-top: 8px; display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 20px; border-radius: 10px; border: 1px solid var(--line-2); font-weight: 600; color: var(--ink); background: var(--bg); }
+.startcard .btn.go { background: var(--grad); border-color: transparent; color: #fff; box-shadow: 0 8px 20px -8px rgba(45, 107, 244, .6); }
+.startcard.first { border-color: var(--blue); }
+.startcard .ico { width: 40px; height: 40px; border-radius: 12px; background: var(--accent-soft); display: grid; place-items: center; color: var(--red); font-weight: 800; font-family: var(--mono); }
+@media (max-width: 900px) { .startgrid { grid-template-columns: minmax(0, 1fr); } }
